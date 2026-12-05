@@ -48,3 +48,13 @@ footer{padding:15px 0 max(18px,env(safe-area-inset-bottom))}
 .skip{position:absolute;left:8px;top:-150px;background:#fff;padding:8px}.skip:focus{top:8px;z-index:2}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.pane{padding:10px}.header{padding:9px 0}.brand img{width:32px;height:32px}}
 @media(max-width:350px){.wrap{width:calc(100% - 16px)}.tools button{padding-inline:5px}.brand{gap:6px}.editor-actions button{padding-inline:7px}}
+
+/* @linked docs/specs/2026-12-05-board-update-design.md */
+.update-strip{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 10px 6px 13px;background:var(--paper);border:1px solid var(--line);border-left:3px solid #375631;border-radius:8px;margin-bottom:10px;font-size:.87rem}
+.update-strip p{margin:0}
+#update-error{color:#804015;max-width:37ch;margin-top:3px}
+#apply-update{min-height:44px}
+
+.share-app{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+#share-status:empty{display:none}
+#share-manual{display:grid;gap:4px}#share-link{width:100%;font-size:1rem}

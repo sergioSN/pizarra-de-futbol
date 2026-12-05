@@ -9,6 +9,10 @@ Pizarra para jugar y explicar ideas con un campo, fichas, balones, conos y flech
 
 En Chrome para Android, usa «Instalar» o «Añadir a pantalla de inicio» si aparece. En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio». La primera carga requiere conexión; comprueba el aviso en «Instalar y usar sin conexión». Si limpias los datos del sitio puedes perder las jugadas guardadas.
 
+En **Más opciones → Compartir app** puedes compartir el enlace público o copiarlo. No comparte tu pizarra ni tus jugadas.
+
+Si una versión nueva está lista, **Actualizar pizarra** la abre cuando no estás editando un gesto o un cuadro de diálogo. Si no se puede guardar el campo, no se recarga. [Cómo se prueba](docs/specs/2026-12-05-board-update-design.md).
+
 [Diseño](DESIGN.md) · [Especificación y pruebas](docs/specs/2026-12-05-first-board-design.md) · [Plan](docs/plans/2026-12-05-first-board-plan.md) · [Criterios de pizarra directa y fútbol 8](docs/specs/2026-12-05-simple-board-design.md) · [Reglas del proyecto](AGENTS.md). Usa ai-de-harness en el SHA de `.harness-lock.json`.
 
 ```sh
@@ -17,6 +21,7 @@ node --check app.mjs
 node --check sw.js
 # Con Playwright y Chromium disponibles en el entorno de desarrollo:
 node tests/browser-smoke.mjs
+node tests/browser-upgrade.mjs
 ```
 
 GitHub Pages sirve estos archivos directamente, sin compilación. No hay dependencias de ejecución.

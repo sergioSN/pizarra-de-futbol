@@ -84,6 +84,30 @@ try{
   await p.getByLabel('Nombre de la jugada').fill('Pase de prueba');
   await p.getByRole('button',{name:'Guardar',exact:true}).click();
   await p.getByRole('button',{name:'Abrir Pase de prueba'}).waitFor();
+  // SHARE-1: share only the public app URL, not the current board or title.
+  await p.evaluate(()=>{
+    window.shareEvent={};window.copyCalls=[];
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.shareEvent=data;}});
+    Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>true});
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copyCalls.push(text);}}});
+  });
+  const share=p.getByRole('button',{name:'Compartir app'});
+  const canonical='https://sergiosn.github.io/pizarra-de-futbol/';
+  await share.click({timeout:4000});
+  assert.deepEqual(await p.evaluate(()=>window.shareEvent),{title:'Pizarra de fútbol',url:canonical});
+  await p.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:async()=>{throw new DOMException('Cancelado','AbortError');}});});
+  await share.click();
+  await p.getByText('No se compartió el enlace.',{exact:true}).waitFor();
+  assert.deepEqual(await p.evaluate(()=>window.copyCalls),[],'cancel does not copy');
+  await p.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});});
+  await share.click();
+  await p.getByText('Enlace copiado.',{exact:true}).waitFor();
+  assert.deepEqual(await p.evaluate(()=>window.copyCalls),[canonical]);
+  await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw new Error('test denied');}}});});
+  await share.click();
+  assert.equal(await p.getByLabel('Enlace de la app').inputValue(),canonical);
+  assert.equal(await p.getByLabel('Enlace de la app').evaluate(node=>node===document.activeElement),true);
+
   const download=p.waitForEvent('download');
   await p.getByRole('button',{name:'Descargar PNG'}).click();
   const png=await download;

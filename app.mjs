@@ -12,21 +12,49 @@ try{storage=localStorage;}catch{}
 let {draft:board,plays}=load(storage);
 let mode='move', chosen=null, pending=null, gesture=null, targetDelete=null, installPrompt;
 const undoStack=[];
+
+// @linked docs/specs/2026-12-05-board-update-design.md
+let updateReady=false, unsavedDraft=false, sharing=false;
+const updateStrip=$('update-board'), updateButton=$('apply-update'), updateError=$('update-error');
+const blockingUpdate=()=>Boolean(gesture||pending||sharing||$('save-dialog').open||$('delete-dialog').open);
+function renderUpdate(){
+  const blocked=blockingUpdate();
+  // A new strip must not move the pitch during a gesture. An existing one stays in place.
+  if(updateReady&&!blocked)updateStrip.hidden=false;
+  updateButton.disabled=blocked;
+}
+updateButton.addEventListener('click',()=>{
+  if(!updateReady||blockingUpdate())return;
+  if(unsavedDraft&&!persist()){
+    updateError.hidden=false;
+    updateError.textContent='No se pudo guardar el borrador. La pizarra sigue abierta.';
+    return;
+  }
+  location.reload();
+});
+for(const id of ['save-dialog','delete-dialog'])$(id).addEventListener('close',renderUpdate);
 // @linked docs/specs/2026-12-05-simple-board-design.md
 const modes={move:'Arrastra una ficha o tócala.',arrow:'Toca o arrastra desde donde empieza.',add:'Elige una ficha. Toca el campo.'};
 function showHint(){
   const text=mode==='arrow'&&pending?'Ahora toca dónde acaba.':
     mode==='move'&&board.pieces.some(p=>p.id===chosen)?'Ahora toca dónde va.':modes[mode];
   if($('tool-help').textContent!==text)$('tool-help').textContent=text;
+  renderUpdate();
 }
 const transform=(g,p)=>g.setAttribute('transform',`translate(${p.x} ${p.y})`);
 const item=(id)=>pitch.querySelector(`[data-id="${id}"]`);
 const line=(from,to,attrs={})=>svg('line',{x1:from.x,y1:from.y,x2:to.x,y2:to.y,...attrs});
 function message(text=''){$('message').textContent=text;}
-function persist(text){
+function persist(text,draftChanged=false){
   const done=save(storage,{draft:board,plays});
-  if(!done) message('No se pudo guardar en este navegador. Descarga una imagen si quieres conservarla.');
-  else if(text)message(text);
+  if(!done){
+    if(draftChanged)unsavedDraft=true;
+    message('No se pudo guardar en este navegador. Descarga una imagen si quieres conservarla.');
+  }else{
+    unsavedDraft=false;
+    updateError.hidden=true;
+    if(text)message(text);
+  }
   return done;
 }
 function render(){
@@ -67,7 +95,7 @@ function renderLibrary(){
   $('library').replaceChildren(...plays.map(p=>{
     const li=document.createElement('li'), title=document.createElement('strong');
     title.textContent=p.title;li.append(title);
-    for(const [label,action] of [['Abrir',()=>{commit(p.board); message('Jugada abierta.'); $('campo-titulo').focus();}],['Borrar',()=>{targetDelete=p.id;$('delete-name').textContent=p.title;$('delete-dialog').returnValue='cancel';$('delete-dialog').showModal();}]]){
+    for(const [label,action] of [['Abrir',()=>{commit(p.board); message('Jugada abierta.'); $('campo-titulo').focus();}],['Borrar',()=>{targetDelete=p.id;$('delete-name').textContent=p.title;$('delete-dialog').returnValue='cancel';$('delete-dialog').showModal();renderUpdate();}]]){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-label',label+' '+p.title);button.addEventListener('click',action);li.append(button);
     }
     return li;
@@ -76,7 +104,7 @@ function renderLibrary(){
 function commit(next,text){
   if(next===board)return;
   undoStack.push(board);if(undoStack.length>40)undoStack.shift();
-  board=next;chosen=pending=null;hideGuide();render();persist(text);
+  board=next;chosen=pending=null;hideGuide();render();persist(text,true);
 }
 function position(e){
   const point=pitch.createSVGPoint();point.x=e.clientX;point.y=e.clientY;
@@ -96,7 +124,7 @@ pitch.addEventListener('pointerdown',e=>{
   if(gesture||e.button!==0)return;
   const from=position(e), id=e.target.closest('[data-id]')?.dataset.id;
   gesture={pointer:e.pointerId,from,id,clientX:e.clientX,clientY:e.clientY,moved:false};
-  pitch.setPointerCapture(e.pointerId);
+  pitch.setPointerCapture(e.pointerId);renderUpdate();
 });
 pitch.addEventListener('pointermove',e=>{
   if(gesture?.pointer!==e.pointerId)return;
@@ -115,7 +143,7 @@ pitch.addEventListener('pointerup',e=>{
   if(gesture?.pointer!==e.pointerId)return;
   const {id,from,moved}=gesture;gesture=null;
   const at=position(e);hideGuide();
-  if(mode==='add'){commit(addPiece(board,$('piece-kind').value,at),'Ficha añadida.');return;}
+  if(mode==='add'){commit(addPiece(board,$('piece-kind').value,at),'Ficha añadida.');renderUpdate();return;}
   if(mode==='arrow'){
     if(moved||pending){
       const next=addArrow(board,pending??from,at);pending=null;
@@ -140,13 +168,13 @@ pitch.addEventListener('keydown',e=>{
 });
 $('undo').addEventListener('click',()=>{
   const previous=undoStack.pop();if(!previous)return;
-  board=previous;pending=chosen=null;hideGuide();render();persist('Cambio deshecho.');
+  board=previous;pending=chosen=null;hideGuide();render();persist('Cambio deshecho.',true);
 });
 $('remove').addEventListener('click',()=>{if(chosen){commit(remove(board,chosen),'Elemento borrado.');$('campo-titulo').focus();}});
 $('view').addEventListener('click',()=>commit({...board,half:!board.half},board.half?'Campo completo.':'Viendo la mitad inferior. Las otras fichas siguen guardadas.'));
 $('apply').addEventListener('click',()=>commit($('formation').value==='empty'?{pieces:[],arrows:[],half:false}:formation(Number($('formation').value)),'Ejemplo cargado. Puedes deshacerlo.'));
 $('save-play').addEventListener('click',()=>{
-  $('play-title').value='';$('save-dialog').returnValue='cancel';$('save-dialog').showModal();$('play-title').focus();
+  $('play-title').value='';$('save-dialog').returnValue='cancel';$('save-dialog').showModal();renderUpdate();$('play-title').focus();
 });
 $('save-dialog').addEventListener('close',()=>{
   if($('save-dialog').returnValue!=='save')return;
@@ -180,11 +208,56 @@ $('export').addEventListener('click',async()=>{
   }catch{message('No se pudo preparar la imagen en este navegador.');}
   finally{if(url)URL.revokeObjectURL(url);}
 });
+// @linked docs/specs/2026-12-05-board-update-design.md#compartir-la-app
+const publicAppUrl='https://sergiosn.github.io/pizarra-de-futbol/';
+$('share-app').addEventListener('click',async()=>{
+  if(sharing)return;
+  sharing=true;$('share-app').disabled=true;renderUpdate();
+  const status=$('share-status'),manual=$('share-manual'),field=$('share-link');
+  status.textContent='';manual.hidden=true;
+  const data={title:'Pizarra de fútbol',url:publicAppUrl};
+  try{
+    try{
+      if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare(data))){
+        await navigator.share(data);
+        status.textContent='Enlace listo para compartir.';
+        return;
+      }
+    }catch(error){
+      if(error?.name==='AbortError'){status.textContent='No se compartió el enlace.';return;}
+    }
+    try{
+      await navigator.clipboard.writeText(publicAppUrl);
+      status.textContent='Enlace copiado.';
+    }catch{
+      status.textContent='Selecciona el enlace para copiarlo manualmente.';
+      field.value=publicAppUrl;manual.hidden=false;field.focus();field.select();
+    }
+  }finally{sharing=false;$('share-app').disabled=false;renderUpdate();}
+});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;});
 $('install').addEventListener('click',async()=>{if(!installPrompt)return;const prompt=installPrompt;installPrompt=null;$('install').hidden=true;try{await prompt.prompt();}catch{}});
 const network=()=>{$('offline-state').hidden=navigator.onLine;};
 window.addEventListener('online',network);window.addEventListener('offline',network);network();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(()=>{
-  $('cache-state').textContent='Pizarra preparada para abrirla sin conexión en este navegador.';
-}).catch(()=>{$('cache-state').textContent='Este navegador no pudo preparar el acceso sin conexión.';});
+if('serviceWorker' in navigator){
+  const workers=navigator.serviceWorker;
+  let previous=workers.controller;
+  workers.addEventListener('controllerchange',()=>{
+    const active=workers.controller;
+    if(active&&previous&&active!==previous){updateReady=true;renderUpdate();}
+    previous=active;
+  });
+  workers.register('./sw.js',{updateViaCache:'none'}).then(registration=>{
+    const check=()=>{
+      if(navigator.onLine&&!document.hidden)void registration.update().catch(()=>{});
+    };
+    document.addEventListener('visibilitychange',check);
+    window.addEventListener('online',check);
+    window.addEventListener('pageshow',event=>{if(event.persisted)check();});
+    check();
+    return workers.ready;
+  }).then(()=>{
+    $('cache-state').textContent='Pizarra preparada para abrirla sin conexión en este navegador.';
+  }).catch(()=>{$('cache-state').textContent='Este navegador no pudo preparar el acceso sin conexión.';});
+}
 render();renderLibrary();
