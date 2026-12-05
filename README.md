@@ -1,37 +1,35 @@
 # Pizarra de fútbol
 
-Pizarra para jugar y explicar ideas con un campo, fichas, balones, conos y flechas. Sin anuncios, cuentas, analítica ni tráfico a servicios externos. La app y su código pueden publicarse; tus jugadas son locales.
+[**Abrir la pizarra**](https://sergiosn.github.io/pizarra-de-futbol/) · [**Edición para iPad antiguo**](https://sergiosn.github.io/pizarra-de-futbol/ipad.html)
 
-1. Abre la pizarra. Los borradores nuevos empiezan en Fútbol 8; los anteriores se conservan. Arrastra una ficha o tócala y luego toca su destino.
-2. Usa **Flecha** para trazar una carrera o un pase; puedes arrastrar o marcar los dos puntos.
-3. Usa **Añadir** para colocar fichas, balones o conos. Abre **Opciones** arriba para cambiar la vista o cargar Fútbol 5, 7, 8 u 11. **Deshacer** revierte el último cambio.
-4. Usa **Guardar** arriba y vuelve a abrirla desde **Opciones → Mis jugadas**. **Descargar PNG** guarda una imagen de la vista, sin enviarla a nadie.
+Coloca jugadores, dibuja jugadas y guárdalas en tu dispositivo. Sin anuncios, cuentas, analítica ni tráfico a servicios externos.
 
-En Chrome para Android, usa «Instalar» o «Añadir a pantalla de inicio» si aparece. En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio». La primera carga requiere conexión; comprueba el aviso en «Instalar y usar sin conexión». Si limpias los datos del sitio puedes perder las jugadas guardadas.
+## Usar la pizarra
 
-Usa **Compartir** arriba para compartir el enlace público o copiarlo. No comparte tu pizarra ni tus jugadas. **Reiniciar** vuelve a Fútbol 8 con confirmación; conserva tus jugadas y puedes deshacerlo.
+1. Un campo nuevo abre en **Fútbol 8**. Usa **Mover** para arrastrar una ficha o tócala y luego toca el destino. Con **Flecha** puedes arrastrar o marcar el inicio y el final.
+2. **Añadir** coloca fichas, balones o conos. En **Opciones** puedes elegir Fútbol 5, 7, 8 u 11, cargar un campo vacío o ampliar a medio campo.
+3. **Guardar** archiva una jugada con nombre. Recupera las guardadas desde **Opciones → Mis jugadas**. **Descargar PNG** guarda una imagen de la vista, sin enviarla a nadie.
+4. **Reiniciar** vuelve a Fútbol 8 después de confirmar. No borra jugadas guardadas y puedes tocar **Deshacer**. El icono **Compartir** envía solo el enlace público.
 
-Si una versión nueva está lista, **Actualizar pizarra** la abre cuando no estás editando un gesto o un cuadro de diálogo. Si no se puede guardar el campo, no se recarga. [Cómo se prueba](docs/specs/2026-12-05-board-update-design.md).
+En Android, abre el menú de Chrome y usa **Instalar** o **Añadir a pantalla de inicio**. En iPhone o iPad modernos, abre Safari y usa **Compartir → Añadir a pantalla de inicio**. Tras la primera carga con conexión, revisa **Opciones → Instalar y usar sin conexión**. Si aparece **Actualizar pizarra**, actualiza desde ahí sin borrar datos. El borrador y las jugadas se quedan en ese navegador; si limpias sus datos, puedes perderlos.
 
-[Diseño](DESIGN.md) · [Especificación y pruebas](docs/specs/2026-12-05-first-board-design.md) · [Plan](docs/plans/2026-12-05-first-board-plan.md) · [Criterios de pizarra directa y fútbol 8](docs/specs/2026-12-05-simple-board-design.md) · [Reglas del proyecto](AGENTS.md). Usa ai-de-harness en el SHA de `.harness-lock.json`.
+## iPad mini antiguo con iOS 9.3.5
+
+Abre la [edición ligera](https://sergiosn.github.io/pizarra-de-futbol/ipad.html) en Safari. Tiene Fútbol 8, **Mover**, **Flecha**, **Deshacer**, **Guardar**, **Mis jugadas** y **Reiniciar**. Puedes añadir el enlace a Inicio, pero necesitas conexión para abrirlo. Sus jugadas no se mezclan con las de la edición moderna. Probada con eventos táctiles en un navegador simulado; pendiente de validar en un iPad con Safari de iOS 9.
+
+## Desarrollo
+
+GitHub Pages sirve los archivos estáticos directamente: no requiere compilación. Para verificar un cambio:
 
 ```sh
 npm test
 node --check app.mjs
+node --check ipad.js
 node --check sw.js
-# Con Playwright y Chromium disponibles en el entorno de desarrollo:
+# Con Playwright y Chromium disponibles:
 node tests/browser-smoke.mjs
 node tests/browser-upgrade.mjs
+node tests/browser-ipad.mjs
 ```
 
-GitHub Pages sirve estos archivos directamente, sin compilación. No hay dependencias de ejecución.
-
-[Opciones arriba, balón y fútbol 8](docs/specs/2026-12-05-board-options-design.md).
-
-[Accesos directos y pruebas](docs/specs/2026-12-05-board-shortcuts-design.md).
-
-[Campo completo en móvil](docs/specs/2026-12-05-fit-board-mobile-design.md): los atajos se compactan y el campo se ajusta al espacio disponible.
-
-### iPad mini antiguo (iOS 9.3.5)
-
-Abre la [edición ligera para iPad](https://sergiosn.github.io/pizarra-de-futbol/ipad.html) en Safari. Usa **Mover**, **Flecha**, **Guardar** o **Mis jugadas**. Puedes añadir el enlace a Inicio, pero la página necesita conexión al abrir. El guardado es local a esta edición y no comparte la biblioteca con la PWA moderna. [Diseño y pruebas](docs/specs/2026-12-05-ipad-legacy-design.md).
+[Reglas del proyecto](AGENTS.md) · [Diseño](DESIGN.md) · [Funciones y pruebas](docs/specs/2026-12-05-first-board-design.md) · [Atajos](docs/specs/2026-12-05-board-shortcuts-design.md) · [Uso móvil](docs/specs/2026-12-05-fit-board-mobile-design.md) · [Actualización sin perder el borrador](docs/specs/2026-12-05-board-update-design.md) · [Compatibilidad con iPad antiguo](docs/specs/2026-12-05-ipad-legacy-design.md).
