@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102b26">
+  <meta name="description" content="Coloca fichas, dibuja flechas y guarda tus jugadas. Una pizarra de fútbol sin anuncios.">
+  <title>Pizarra de fútbol</title>
+  <link rel="icon" href="./icons/app.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/apple.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#campo-titulo">Saltar a la pizarra</a>
+  <header class="wrap header"><div class="brand"><img src="./icons/app.svg" alt="" width="42" height="42"><div><p>MI PIZARRA</p><h1>Pizarra de fútbol</h1></div></div><button id="install" type="button" class="outline" hidden>Instalar</button></header>
+  <main class="wrap layout">
+    <noscript><p>Activa JavaScript para editar la pizarra.</p></noscript>
+    <section class="pane editor" aria-labelledby="campo-titulo">
+      <div class="section-top"><div><p class="eyebrow">01 · CREA TU JUGADA</p><h2 id="campo-titulo" tabindex="-1">El campo</h2></div><span class="badge" id="offline-state" hidden>Sin conexión</span></div>
+      <div class="tools" role="group" aria-label="Herramientas del campo">
+        <button type="button" data-mode="move" aria-pressed="true">Mover</button>
+        <button type="button" data-mode="arrow" aria-pressed="false">Dibujar flecha</button>
+        <button type="button" data-mode="add" aria-pressed="false">Añadir ficha</button>
+      </div>
+      <label id="piece-option" hidden>Ficha que quieres añadir <select id="piece-kind"><option value="blue">Equipo azul</option><option value="red">Equipo naranja</option><option value="ball">Balón</option><option value="cone">Cono</option></select></label>
+      <p class="tip" id="tool-help">Arrastra una ficha, o tócala y luego toca su destino.</p>
+      <div class="pitch-frame"><svg id="pitch" viewBox="0 0 480 660" xmlns="http://www.w3.org/2000/svg" aria-label="Campo táctico de fútbol" aria-describedby="tool-help">
+        <defs>
+          <pattern id="grass" width="480" height="132" patternUnits="userSpaceOnUse"><rect width="480" height="132" fill="#18704e"/><rect width="480" height="66" fill="#206f50"/></pattern>
+          <marker id="arrow-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#fff869"/></marker>
+        </defs>
+        <rect width="480" height="660" fill="url(#grass)"/>
+        <g fill="none" stroke="#e0f0de" stroke-width="2.5">
+          <rect x="17" y="17" width="446" height="626" rx="3"/><path d="M17 330H463"/><circle cx="240" cy="330" r="52"/>
+          <path d="M128 17v106h224V17m-224 626V537h224v106M181 17v40h118V17m-118 626v-40h118v40M206 17V6h68v11m-68 626v11h68v-11"/>
+          <circle cx="240" cy="330" r="2"/><circle cx="240" cy="92" r="2"/><circle cx="240" cy="568" r="2"/>
+          <path d="M198 123a52 52 0 0 0 84 0m-84 414a52 52 0 0 1 84 0"/>
+        </g>
+        <g id="arrows"></g><g id="pieces"></g>
+        <line id="guide" stroke="#fff869" stroke-width="5" stroke-dasharray="9 7" marker-end="url(#arrow-tip)" visibility="hidden" pointer-events="none"/>
+      </svg></div>
+      <div class="actions">
+        <button id="undo" type="button" class="outline" disabled>Deshacer</button>
+        <button id="remove" type="button" class="outline" disabled>Borrar selección</button>
+        <button id="view" type="button" class="outline" aria-pressed="false">Ver medio campo</button>
+      </div>
+      <p class="feedback" role="status" id="message"></p>
+    </section>
+    <div class="sidebar">
+      <section class="pane">
+        <p class="eyebrow">02 · PREPARA Y GUARDA</p><h2>Alineación</h2>
+        <p class="tip">Carga una formación de ejemplo o empieza con el campo vacío.</p>
+        <div class="actions">
+          <select id="formation" aria-label="Ejemplo de alineación"><option value="5">Fútbol 5</option><option value="7" selected>Fútbol 7</option><option value="11">Fútbol 11</option><option value="empty">Campo vacío</option></select>
+          <button type="button" id="apply" class="outline">Cargar ejemplo</button>
+        </div>
+        <p class="tip">Cargar un ejemplo sustituye el borrador. Puedes deshacerlo.</p>
+        <div class="actions save-actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
+      </section>
+      <section class="pane"><p class="eyebrow">03 · VUELVE CUANDO QUIERAS</p><h2>Mis jugadas</h2><p class="tip">Solo se guardan en este navegador. Nadie las ve salvo que compartas la imagen.</p>
+        <p id="empty">Todavía no hay jugadas guardadas.</p><ul id="library"></ul>
+      </section>
+      <details class="pane help"><summary>Instalar y usar sin conexión</summary><p>En Android, abre el menú de Chrome y busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio».</p><p id="cache-state" role="status">Abre la pizarra con conexión la primera vez.</p></details>
+    </div>
+    <dialog id="save-dialog" aria-labelledby="save-title"><form method="dialog"><h2 id="save-title">Guardar jugada</h2><label>Nombre de la jugada <input id="play-title" required maxlength="48" autocomplete="off" placeholder="Ej. Salida por banda"></label><div class="actions"><button type="submit" class="outline" value="cancel" formnovalidate>Cancelar</button><button type="submit" class="primary" value="save">Guardar</button></div></form></dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">¿Borrar la jugada guardada?</h2><p id="delete-name"></p><div class="actions"><button type="submit" class="outline" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary" value="delete">Borrar jugada</button></div></form></dialog>
+  </main>
+  <footer class="wrap">Sin anuncios · Sin cuentas · Funciona sin conexión tras la primera carga</footer>
+</body>
+</html>
