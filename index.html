@@ -13,6 +13,7 @@
 </head>
 <body>
   <a class="skip" href="#campo-titulo">Saltar a la pizarra</a>
+  <div class="board-screen">
   <header class="wrap header">
     <div class="brand"><img src="./icons/app.svg" alt="" width="34" height="34"><h1>Pizarra de fútbol</h1></div>
     <div class="header-end"><span class="badge" id="offline-state" hidden>Sin conexión</span><button id="options-open" type="button" class="primary" aria-haspopup="dialog" aria-controls="options-dialog"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Opciones</button></div>
@@ -107,6 +108,7 @@
     <dialog id="save-dialog" aria-labelledby="save-title"><form method="dialog"><h2 id="save-title">Guardar jugada</h2><label>Nombre de la jugada <input id="play-title" required maxlength="48" autocomplete="off" placeholder="Ej. Salida por banda"></label><div class="actions"><button type="submit" class="outline" value="cancel" formnovalidate>Cancelar</button><button type="submit" class="primary" value="save">Guardar</button></div></form></dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">¿Borrar la jugada guardada?</h2><p id="delete-name"></p><div class="actions"><button id="delete-cancel" type="submit" class="outline" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary" value="delete">Borrar jugada</button></div></form></dialog>
   </main>
+  </div>
   <footer class="wrap">Sin anuncios · Sin cuentas · Funciona sin conexión tras la primera carga</footer>
 </body>
 </html>

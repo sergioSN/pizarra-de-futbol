@@ -16,3 +16,5 @@ No se añaden perfiles, cuentas, seguimiento, anuncios ni datos de menores.
 
 Evidencia: tests/model.test.mjs y tests/browser-smoke.mjs. Responsable: Dot.
 La app no sustituye la supervisión y no contiene funciones de vigilancia.
+
+El criterio de tamaño móvil se actualiza en [Campo completo en móvil](2026-12-05-fit-board-mobile-design.md).
