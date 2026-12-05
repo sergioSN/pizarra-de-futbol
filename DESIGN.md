@@ -1,0 +1,7 @@
+# Diseño de la pizarra
+
+El campo es la acción principal: botones visibles y textos cortos para alternar **Mover**, **Dibujar flecha** y **Añadir ficha**. El diseño muestra primero la pizarra en móvil y pone las acciones secundarias a su lado en pantallas anchas. El color de las fichas también se identifica por número y nombre accesible. Las flechas son amarillas para distinguirlas de las líneas del césped.
+
+Se pueden mover fichas con arrastre, dos toques o teclado. La vista de medio campo muestra la mitad inferior (la más cercana) sin borrar la de arriba. Deshacer afecta al borrador, no a las jugadas guardadas. Se conserva un borrador automático y hasta 30 jugadas nombradas; el PNG se genera localmente, sin enviar la pizarra.
+
+[Criterios BOARD-1 a BOARD-4 y alcance](docs/specs/2026-12-05-first-board-design.md).

@@ -1,2 +1,22 @@
-# pizarra-de-futbol
-Pizarra táctica de fútbol móvil, sin anuncios ni cuentas.
+# Pizarra de fútbol
+
+Pizarra para jugar y explicar ideas con un campo, fichas, balones, conos y flechas. Sin anuncios, cuentas, analítica ni tráfico a servicios externos. La app y su código pueden publicarse; tus jugadas son locales.
+
+1. Abre la pizarra. Arrastra una ficha o tócala y luego toca su destino.
+2. Usa **Dibujar flecha** para trazar una carrera o un pase; puedes arrastrar o marcar los dos puntos.
+3. Cambia la vista, elige una alineación de 5, 7 u 11 o añade fichas. **Deshacer** revierte el último cambio.
+4. Usa **Guardar jugada** para reabrirla desde **Mis jugadas**. **Descargar PNG** guarda una imagen de la vista, sin enviarla a nadie.
+
+En Chrome para Android, usa «Instalar» o «Añadir a pantalla de inicio» si aparece. En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio». La primera carga requiere conexión; comprueba el aviso en «Instalar y usar sin conexión». Si limpias los datos del sitio puedes perder las jugadas guardadas.
+
+[Diseño](DESIGN.md) · [Especificación y pruebas](docs/specs/2026-12-05-first-board-design.md) · [Plan](docs/plans/2026-12-05-first-board-plan.md) · [Reglas del proyecto](AGENTS.md). Usa ai-de-harness en el SHA de `.harness-lock.json`.
+
+```sh
+npm test
+node --check app.mjs
+node --check sw.js
+# Con Playwright y Chromium disponibles en el entorno de desarrollo:
+node tests/browser-smoke.mjs
+```
+
+GitHub Pages sirve estos archivos directamente, sin compilación. No hay dependencias de ejecución.
