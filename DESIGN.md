@@ -7,3 +7,6 @@ Se pueden mover fichas con arrastre, dos toques o teclado. La vista de medio cam
 [Criterios BOARD-1 a BOARD-4 y alcance](docs/specs/2026-12-05-first-board-design.md).
 
 [Criterios SIMPLE-1 a SIMPLE-4: fútbol 8 y pizarra directa](docs/specs/2026-12-05-simple-board-design.md).
+
+[Actualización sin interrumpir el campo ni perder jugadas](docs/specs/2026-12-05-board-update-design.md).
+Compartir app es una acción explícita y solo usa el enlace público; exportar una jugada es una acción aparte.

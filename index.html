@@ -17,6 +17,10 @@
     <div class="brand"><img src="./icons/app.svg" alt="" width="34" height="34"><h1>Pizarra de fútbol</h1></div>
     <div class="header-end"><span class="badge" id="offline-state" hidden>Sin conexión</span><button id="install" type="button" class="outline" hidden>Instalar</button></div>
   </header>
+  <aside class="wrap update-strip" id="update-board" aria-label="Actualización de la pizarra" hidden>
+    <div><p role="status">Actualización lista.</p><p id="update-error" role="status" hidden></p></div>
+    <button id="apply-update" type="button" class="outline">Actualizar pizarra</button>
+  </aside>
   <main class="wrap layout">
     <noscript><p>Activa JavaScript para usar la pizarra.</p></noscript>
     <section class="pane editor" aria-labelledby="campo-titulo">
@@ -63,6 +67,14 @@
           <p class="tip">Cambia las fichas del campo. Puedes deshacerlo.</p>
           <div class="actions"><button id="view" type="button" class="outline" aria-pressed="false">Ver medio campo</button></div>
           <div class="actions save-actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
+          <div class="share-app">
+            <button type="button" class="outline" id="share-app">Compartir app</button>
+            <p class="tip" id="share-status" role="status"></p>
+            <label id="share-manual" hidden>
+              Enlace de la app
+              <input id="share-link" type="text" readonly aria-describedby="share-status">
+            </label>
+          </div>
         </div>
       </details>
       <details class="pane secondary" id="library-panel">
