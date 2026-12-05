@@ -1,0 +1,56 @@
+<!doctype html>
+<!-- @linked docs/specs/2026-12-05-ipad-legacy-design.md -->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pizarra">
+  <title>Pizarra de fútbol para iPad</title>
+  <link rel="apple-touch-icon" href="./icons/apple.png">
+  <link rel="stylesheet" href="./ipad.css">
+  <script defer src="./ipad.js"></script>
+</head>
+<body>
+<main>
+  <header><h1>Pizarra de fútbol</h1><span>Fútbol 8</span></header>
+  <noscript><p>Activa JavaScript en Safari para usar la pizarra.</p></noscript>
+  <div class="tools" role="group" aria-label="Herramientas">
+    <button id="move" type="button" aria-pressed="true">Mover</button>
+    <button id="arrow" type="button" aria-pressed="false">Flecha</button>
+    <button id="undo" type="button" disabled>Deshacer</button>
+  </div>
+  <p id="hint" role="status">Arrastra una ficha o tócala y luego toca su destino.</p>
+  <div class="pitch">
+    <svg id="pitch" viewBox="0 0 480 660" xmlns="http://www.w3.org/2000/svg" aria-label="Campo táctico de fútbol">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#fff869"/></marker></defs>
+      <rect width="480" height="660" fill="#1d694d"/>
+      <g fill="none" stroke="#e0f0de" stroke-width="2.5">
+        <rect x="17" y="17" width="446" height="626" rx="3"/><path d="M17 330H463"/><circle cx="240" cy="330" r="52"/>
+        <path d="M128 17v106h224V17m-224 626V537h224v106M181 17v40h118V17m-118 626v-40h118v40M206 17V6h68v11m-68 626v11h68v-11"/>
+        <circle cx="240" cy="330" r="2"/><circle cx="240" cy="92" r="2"/><circle cx="240" cy="568" r="2"/>
+      </g>
+      <g id="arrows"></g><g id="pieces"></g>
+      <line id="guide" stroke="#fff869" stroke-width="5" stroke-dasharray="9 7" marker-end="url(#tip)" visibility="hidden" pointer-events="none"/>
+    </svg>
+  </div>
+  <div class="tools" role="group" aria-label="Acciones de la pizarra">
+    <button id="save" type="button">Guardar</button>
+    <button id="library-toggle" type="button" aria-controls="library-panel" aria-expanded="false">Mis jugadas</button>
+    <button id="reset" type="button">Reiniciar</button>
+  </div>
+  <p id="status" role="status"></p>
+  <form id="save-form" hidden>
+    <label for="title">Nombre de la jugada</label>
+    <input id="title" type="text" maxlength="48" autocomplete="off">
+    <button type="submit">Guardar jugada</button>
+    <button id="cancel" type="button">Cancelar</button>
+  </form>
+  <section id="library-panel" aria-label="Mis jugadas" hidden>
+    <p id="empty">Todavía no hay jugadas guardadas.</p>
+    <ul id="library"></ul>
+  </section>
+  <footer>Versión para iPad antiguo. Las jugadas se guardan en este navegador. Abre la pizarra con conexión.</footer>
+</main>
+</body>
+</html>
