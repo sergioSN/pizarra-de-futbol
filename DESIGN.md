@@ -1,6 +1,6 @@
 # Diseño de la pizarra
 
-El campo es la acción principal: botones visibles y textos cortos para alternar **Mover**, **Flecha** y **Añadir**. El diseño muestra primero la pizarra en móvil y pone las acciones secundarias plegadas a su lado en pantallas anchas. Los tres botones y Deshacer tienen altura táctil de 56 px o más. La ayuda indica qué tocar en cada momento. El color de las fichas también se identifica por número y nombre accesible. Las flechas son amarillas para distinguirlas de las líneas del césped.
+El campo es la acción principal: botones visibles y textos cortos para alternar **Mover**, **Flecha** y **Añadir**. El diseño muestra primero la pizarra en móvil y pone las acciones secundarias en el diálogo de Opciones, accesible desde arriba. Los tres botones y Deshacer tienen altura táctil de 56 px o más. La ayuda indica qué tocar en cada momento. El color de las fichas también se identifica por número y nombre accesible. Las flechas son amarillas para distinguirlas de las líneas del césped.
 
 Se pueden mover fichas con arrastre, dos toques o teclado. La vista de medio campo muestra la mitad inferior (la más cercana) sin borrar la de arriba. Deshacer afecta al borrador, no a las jugadas guardadas. Se conserva un borrador automático y hasta 30 jugadas nombradas; el PNG se genera localmente, sin enviar la pizarra.
 
@@ -10,3 +10,5 @@ Se pueden mover fichas con arrastre, dos toques o teclado. La vista de medio cam
 
 [Actualización sin interrumpir el campo ni perder jugadas](docs/specs/2026-12-05-board-update-design.md).
 Compartir app es una acción explícita y solo usa el enlace público; exportar una jugada es una acción aparte.
+
+[Opciones sin desplazarse por el campo, balón y formación inicial](docs/specs/2026-12-05-board-options-design.md).

@@ -25,3 +25,15 @@ test('BOARD-3: sanitize storage, retain separate named snapshots and handle bloc
   assert.equal(save(null,{draft:b,plays:a}),false);
   assert.equal(clean({pieces:[{...b.pieces[0],id:'<script>'}],arrows:[]}).pieces.length,0);
 });
+
+test('MENU-4: use football 8 only for a new draft and keep a stored football 7 unchanged', () => {
+  const cleanStart=load({getItem:()=>null});
+  assert.equal(cleanStart.draft.pieces.length,17);
+  assert.equal(cleanStart.draft.pieces.filter(p=>p.kind==='blue').length,8);
+  assert.equal(cleanStart.draft.pieces.filter(p=>p.kind==='red').length,8);
+  const old=move(formation(7),'blue-1',{x:101,y:550});
+  const plays=archive([],old,'Mi dibujo');
+  const current=load({getItem:()=>JSON.stringify({draft:old,plays})});
+  assert.deepEqual(current.draft,old);
+  assert.deepEqual(current.plays,plays);
+});

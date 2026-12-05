@@ -16,7 +16,36 @@ const undoStack=[];
 // @linked docs/specs/2026-12-05-board-update-design.md
 let updateReady=false, unsavedDraft=false, sharing=false;
 const updateStrip=$('update-board'), updateButton=$('apply-update'), updateError=$('update-error');
-const blockingUpdate=()=>Boolean(gesture||pending||sharing||$('save-dialog').open||$('delete-dialog').open);
+// @linked docs/specs/2026-12-05-board-options-design.md
+const options=$('options-dialog'), optionsButton=$('options-open');
+let switchingDialog=false;
+const blockingUpdate=()=>Boolean(gesture||pending||sharing||switchingDialog||options.open||$('save-dialog').open||$('delete-dialog').open);
+function showOptions(focusId){
+  if(!options.open)options.showModal();
+  $(focusId).focus({preventScroll:true});
+  renderUpdate();
+}
+function showOptionChild(id,focusId){
+  switchingDialog=true;
+  options.close();
+  $(id).showModal();
+  $(focusId).focus({preventScroll:true});
+  renderUpdate();
+}
+function restoreOptions(focusId){
+  showOptions(focusId);
+  switchingDialog=false;
+  renderUpdate();
+}
+optionsButton.addEventListener('click',()=>showOptions('options-close'));
+$('options-close').addEventListener('click',()=>options.close());
+options.addEventListener('close',()=>{
+  // Native dialog close already restores focus on most browsers; do not steal
+  // it back if the player has already moved to a different control.
+  const active=document.activeElement;
+  if(!switchingDialog&&!options.open&&(!active||active===document.body||options.contains(active)))optionsButton.focus({preventScroll:true});
+  renderUpdate();
+});
 function renderUpdate(){
   const blocked=blockingUpdate();
   // A new strip must not move the pitch during a gesture. An existing one stays in place.
@@ -44,7 +73,11 @@ function showHint(){
 const transform=(g,p)=>g.setAttribute('transform',`translate(${p.x} ${p.y})`);
 const item=(id)=>pitch.querySelector(`[data-id="${id}"]`);
 const line=(from,to,attrs={})=>svg('line',{x1:from.x,y1:from.y,x2:to.x,y2:to.y,...attrs});
-function message(text=''){$('message').textContent=text;}
+function message(text=''){
+  $('message').textContent=blockingDialog()? '' :text;
+  $('options-message').textContent=blockingDialog()?text:'';
+}
+function blockingDialog(){return options.open||switchingDialog;}
 function persist(text,draftChanged=false){
   const done=save(storage,{draft:board,plays});
   if(!done){
@@ -69,14 +102,21 @@ function render(){
     g.append(hit,halo);
     if(p.kind==='cone'){
       g.append(svg('path',{d:'M0 -13 11 8H-11Z',fill:'#ffd15d',stroke:'#392915','stroke-width':2}),svg('path',{d:'M-13 9H13',stroke:'#ffd15d','stroke-width':4}));
+    }else if(p.kind==='ball'){
+      const art=svg('g',{'pointer-events':'none','data-ball-art':''});
+      const ink='#182022';
+      art.append(svg('circle',{r:15.5,fill:'#fff',stroke:ink,'stroke-width':2}));
+      const patches=svg('g',{'clip-path':'url(#soccer-ball-clip)'});
+      patches.append(
+        svg('path',{d:'M0 -6V-14 M5.7 -1.9 13 -4.4 M3.5 4.9 8.6 12 M-3.5 4.9-8.6 12 M-5.7-1.9-13-4.4',fill:'none',stroke:ink,'stroke-width':1.4}),
+        svg('path',{d:'M0 -6 5.7-1.9 3.5 4.9H-3.5L-5.7-1.9Z M-6 -15-3-10H3L6-15Z M-15-9-10-6-10-1-16 1Z M15-9 10-6 10-1 16 1Z M-13 11-7 9-5 15-10 18Z M13 11 7 9 5 15 10 18Z',fill:ink})
+      );
+      art.append(patches);g.append(art);
     }else{
-      const isBall=p.kind==='ball', blue=p.kind==='blue';
-      g.append(svg('circle',{r:isBall?10:17,fill:isBall?'#fff':blue?'#173eac':'#f58e36',stroke:'#fff','stroke-width':2.5}));
-      if(isBall)g.append(svg('path',{d:'M0 -4 5 0 3 5H-3L-5 0Z',fill:'#162820'}));
-      else{
-        const t=svg('text',{x:0,y:5,'text-anchor':'middle',fill:blue?'#fff':'#20170e','font-size':15,'font-family':'system-ui, sans-serif','font-weight':850,'pointer-events':'none'});
-        t.textContent=p.number;g.append(t);
-      }
+      const blue=p.kind==='blue';
+      g.append(svg('circle',{r:17,fill:blue?'#173eac':'#f58e36',stroke:'#fff','stroke-width':2.5}));
+      const t=svg('text',{x:0,y:5,'text-anchor':'middle',fill:blue?'#fff':'#20170e','font-size':15,'font-family':'system-ui, sans-serif','font-weight':850,'pointer-events':'none'});
+      t.textContent=p.number;g.append(t);
     }
     return g;
   }));
@@ -95,7 +135,7 @@ function renderLibrary(){
   $('library').replaceChildren(...plays.map(p=>{
     const li=document.createElement('li'), title=document.createElement('strong');
     title.textContent=p.title;li.append(title);
-    for(const [label,action] of [['Abrir',()=>{commit(p.board); message('Jugada abierta.'); $('campo-titulo').focus();}],['Borrar',()=>{targetDelete=p.id;$('delete-name').textContent=p.title;$('delete-dialog').returnValue='cancel';$('delete-dialog').showModal();renderUpdate();}]]){
+    for(const [label,action] of [['Abrir',()=>{options.close();commit(p.board);message('Jugada abierta.');}],['Borrar',()=>{targetDelete=p.id;$('delete-name').textContent=p.title;$('delete-dialog').returnValue='cancel';showOptionChild('delete-dialog','delete-cancel');}]]){
       const button=document.createElement('button');button.type='button';button.textContent=label;button.setAttribute('aria-label',label+' '+p.title);button.addEventListener('click',action);li.append(button);
     }
     return li;
@@ -174,20 +214,22 @@ $('remove').addEventListener('click',()=>{if(chosen){commit(remove(board,chosen)
 $('view').addEventListener('click',()=>commit({...board,half:!board.half},board.half?'Campo completo.':'Viendo la mitad inferior. Las otras fichas siguen guardadas.'));
 $('apply').addEventListener('click',()=>commit($('formation').value==='empty'?{pieces:[],arrows:[],half:false}:formation(Number($('formation').value)),'Ejemplo cargado. Puedes deshacerlo.'));
 $('save-play').addEventListener('click',()=>{
-  $('play-title').value='';$('save-dialog').returnValue='cancel';$('save-dialog').showModal();renderUpdate();$('play-title').focus();
+  $('play-title').value='';$('save-dialog').returnValue='cancel';showOptionChild('save-dialog','play-title');
 });
 $('save-dialog').addEventListener('close',()=>{
-  if($('save-dialog').returnValue!=='save')return;
+  if($('save-dialog').returnValue!=='save'){restoreOptions('save-play');return;}
   const next=archive(plays,board,$('play-title').value);
+  restoreOptions('save-play');
   if(!next){message(plays.length>=30?'Ya tienes 30 jugadas guardadas. Borra una antes de guardar otra.':'Escribe un nombre para tu jugada.');return;}
   const previous=plays;plays=next;
   if(persist('Jugada guardada en este navegador.')){$('library-panel').open=true;renderLibrary();}
   else plays=previous;
 });
 $('delete-dialog').addEventListener('close',()=>{
+  restoreOptions('library-summary');
   if($('delete-dialog').returnValue!=='delete')return;
   const previous=plays;plays=plays.filter(p=>p.id!==targetDelete);
-  if(persist('Jugada borrada.')){renderLibrary();$('save-play').focus();}
+  if(persist('Jugada borrada.'))renderLibrary();
   else plays=previous;
 });
 $('export').addEventListener('click',async()=>{
@@ -260,4 +302,8 @@ if('serviceWorker' in navigator){
     $('cache-state').textContent='Pizarra preparada para abrirla sin conexión en este navegador.';
   }).catch(()=>{$('cache-state').textContent='Este navegador no pudo preparar el acceso sin conexión.';});
 }
+// The selector suggests the stored team size without replacing the draft.
+const blueCount=board.pieces.filter(piece=>piece.kind==='blue').length;
+const redCount=board.pieces.filter(piece=>piece.kind==='red').length;
+if(blueCount===redCount&&[5,7,8,11].includes(blueCount))$('formation').value=String(blueCount);
 render();renderLibrary();
