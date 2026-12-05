@@ -7,7 +7,8 @@ const validPoint = p => Number.isFinite(p?.x) && Number.isFinite(p?.y);
 export function bound(p,half=false){return {x:limits(p.x,24,456),y:limits(p.y,half?344:24,636)};}
 let sequence = 0;
 const uid = () => globalThis.crypto?.randomUUID?.() ?? ('p-'+Date.now()+'-'+(++sequence));
-const rows = {5:[1,2,2],7:[1,3,2,1],11:[1,4,3,3]};
+// @linked docs/specs/2026-12-05-simple-board-design.md
+const rows = {5:[1,2,2],7:[1,3,2,1],8:[1,3,3,1],11:[1,4,3,3]};
 export function formation(n=7){
   const groups = rows[n];
   if (!groups) throw new RangeError('Alineación no disponible');

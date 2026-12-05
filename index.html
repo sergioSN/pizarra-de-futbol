@@ -13,18 +13,27 @@
 </head>
 <body>
   <a class="skip" href="#campo-titulo">Saltar a la pizarra</a>
-  <header class="wrap header"><div class="brand"><img src="./icons/app.svg" alt="" width="42" height="42"><div><p>MI PIZARRA</p><h1>Pizarra de fútbol</h1></div></div><button id="install" type="button" class="outline" hidden>Instalar</button></header>
+  <header class="wrap header">
+    <div class="brand"><img src="./icons/app.svg" alt="" width="34" height="34"><h1>Pizarra de fútbol</h1></div>
+    <div class="header-end"><span class="badge" id="offline-state" hidden>Sin conexión</span><button id="install" type="button" class="outline" hidden>Instalar</button></div>
+  </header>
   <main class="wrap layout">
-    <noscript><p>Activa JavaScript para editar la pizarra.</p></noscript>
+    <noscript><p>Activa JavaScript para usar la pizarra.</p></noscript>
     <section class="pane editor" aria-labelledby="campo-titulo">
-      <div class="section-top"><div><p class="eyebrow">01 · CREA TU JUGADA</p><h2 id="campo-titulo" tabindex="-1">El campo</h2></div><span class="badge" id="offline-state" hidden>Sin conexión</span></div>
-      <div class="tools" role="group" aria-label="Herramientas del campo">
-        <button type="button" data-mode="move" aria-pressed="true">Mover</button>
-        <button type="button" data-mode="arrow" aria-pressed="false">Dibujar flecha</button>
-        <button type="button" data-mode="add" aria-pressed="false">Añadir ficha</button>
+      <div class="section-top">
+        <h2 id="campo-titulo" tabindex="-1">El campo</h2>
+        <div class="editor-actions">
+          <button id="remove" type="button" class="outline" hidden>Borrar</button>
+          <button id="undo" type="button" class="outline" disabled><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4-5 5 5 5M3 9h11a5 5 0 0 1 0 10h-3"/></svg><span>Deshacer</span></button>
+        </div>
       </div>
-      <label id="piece-option" hidden>Ficha que quieres añadir <select id="piece-kind"><option value="blue">Equipo azul</option><option value="red">Equipo naranja</option><option value="ball">Balón</option><option value="cone">Cono</option></select></label>
-      <p class="tip" id="tool-help">Arrastra una ficha, o tócala y luego toca su destino.</p>
+      <div class="tools" role="group" aria-label="Herramientas del campo">
+        <button type="button" data-mode="move" aria-pressed="true"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3m-9-9-3 3 3 3m12-6 3 3-3 3"/></svg><span>Mover</span></button>
+        <button type="button" data-mode="arrow" aria-pressed="false"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19 19 5m-8 0h8v8"/></svg><span>Flecha</span></button>
+        <button type="button" data-mode="add" aria-pressed="false"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Añadir</span></button>
+      </div>
+      <label id="piece-option" hidden>Qué añadir <select id="piece-kind"><option value="blue">Equipo azul</option><option value="red">Equipo naranja</option><option value="ball">Balón</option><option value="cone">Cono</option></select></label>
+      <p class="tip" id="tool-help" role="status">Arrastra una ficha o tócala.</p>
       <div class="pitch-frame"><svg id="pitch" viewBox="0 0 480 660" xmlns="http://www.w3.org/2000/svg" aria-label="Campo táctico de fútbol" aria-describedby="tool-help">
         <defs>
           <pattern id="grass" width="480" height="132" patternUnits="userSpaceOnUse"><rect width="480" height="132" fill="#18704e"/><rect width="480" height="66" fill="#206f50"/></pattern>
@@ -40,28 +49,30 @@
         <g id="arrows"></g><g id="pieces"></g>
         <line id="guide" stroke="#fff869" stroke-width="5" stroke-dasharray="9 7" marker-end="url(#arrow-tip)" visibility="hidden" pointer-events="none"/>
       </svg></div>
-      <div class="actions">
-        <button id="undo" type="button" class="outline" disabled>Deshacer</button>
-        <button id="remove" type="button" class="outline" disabled>Borrar selección</button>
-        <button id="view" type="button" class="outline" aria-pressed="false">Ver medio campo</button>
-      </div>
       <p class="feedback" role="status" id="message"></p>
     </section>
     <div class="sidebar">
-      <section class="pane">
-        <p class="eyebrow">02 · PREPARA Y GUARDA</p><h2>Alineación</h2>
-        <p class="tip">Carga una formación de ejemplo o empieza con el campo vacío.</p>
-        <div class="actions">
-          <select id="formation" aria-label="Ejemplo de alineación"><option value="5">Fútbol 5</option><option value="7" selected>Fútbol 7</option><option value="11">Fútbol 11</option><option value="empty">Campo vacío</option></select>
-          <button type="button" id="apply" class="outline">Cargar ejemplo</button>
+      <details class="pane secondary" id="options-panel">
+        <summary>Más opciones</summary>
+        <div class="secondary-body">
+          <h2>Alineación</h2>
+          <div class="actions">
+            <select id="formation" aria-label="Ejemplo de alineación"><option value="5">Fútbol 5</option><option value="7" selected>Fútbol 7</option><option value="8">Fútbol 8</option><option value="11">Fútbol 11</option><option value="empty">Campo vacío</option></select>
+            <button type="button" id="apply" class="outline">Cargar ejemplo</button>
+          </div>
+          <p class="tip">Cambia las fichas del campo. Puedes deshacerlo.</p>
+          <div class="actions"><button id="view" type="button" class="outline" aria-pressed="false">Ver medio campo</button></div>
+          <div class="actions save-actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
         </div>
-        <p class="tip">Cargar un ejemplo sustituye el borrador. Puedes deshacerlo.</p>
-        <div class="actions save-actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
-      </section>
-      <section class="pane"><p class="eyebrow">03 · VUELVE CUANDO QUIERAS</p><h2>Mis jugadas</h2><p class="tip">Solo se guardan en este navegador. Nadie las ve salvo que compartas la imagen.</p>
-        <p id="empty">Todavía no hay jugadas guardadas.</p><ul id="library"></ul>
-      </section>
-      <details class="pane help"><summary>Instalar y usar sin conexión</summary><p>En Android, abre el menú de Chrome y busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio».</p><p id="cache-state" role="status">Abre la pizarra con conexión la primera vez.</p></details>
+      </details>
+      <details class="pane secondary" id="library-panel">
+        <summary>Mis jugadas</summary>
+        <div class="secondary-body">
+          <p class="tip">Solo se guardan en este navegador.</p>
+          <p id="empty">Todavía no hay jugadas guardadas.</p><ul id="library"></ul>
+        </div>
+      </details>
+      <details class="pane secondary help"><summary>Instalar y usar sin conexión</summary><div class="secondary-body"><p>En Android, abre el menú de Chrome y busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio».</p><p id="cache-state" role="status">Abre la pizarra con conexión la primera vez.</p></div></details>
     </div>
     <dialog id="save-dialog" aria-labelledby="save-title"><form method="dialog"><h2 id="save-title">Guardar jugada</h2><label>Nombre de la jugada <input id="play-title" required maxlength="48" autocomplete="off" placeholder="Ej. Salida por banda"></label><div class="actions"><button type="submit" class="outline" value="cancel" formnovalidate>Cancelar</button><button type="submit" class="primary" value="save">Guardar</button></div></form></dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">¿Borrar la jugada guardada?</h2><p id="delete-name"></p><div class="actions"><button type="submit" class="outline" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary" value="delete">Borrar jugada</button></div></form></dialog>

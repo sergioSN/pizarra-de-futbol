@@ -12,7 +12,13 @@ try{storage=localStorage;}catch{}
 let {draft:board,plays}=load(storage);
 let mode='move', chosen=null, pending=null, gesture=null, targetDelete=null, installPrompt;
 const undoStack=[];
-const modes={move:'Arrastra una ficha, o tócala y luego toca su destino.',arrow:'Arrastra desde el origen al destino, o toca ambos puntos.',add:'Elige una ficha y toca dónde quieres ponerla.'};
+// @linked docs/specs/2026-12-05-simple-board-design.md
+const modes={move:'Arrastra una ficha o tócala.',arrow:'Toca o arrastra desde donde empieza.',add:'Elige una ficha. Toca el campo.'};
+function showHint(){
+  const text=mode==='arrow'&&pending?'Ahora toca dónde acaba.':
+    mode==='move'&&board.pieces.some(p=>p.id===chosen)?'Ahora toca dónde va.':modes[mode];
+  if($('tool-help').textContent!==text)$('tool-help').textContent=text;
+}
 const transform=(g,p)=>g.setAttribute('transform',`translate(${p.x} ${p.y})`);
 const item=(id)=>pitch.querySelector(`[data-id="${id}"]`);
 const line=(from,to,attrs={})=>svg('line',{x1:from.x,y1:from.y,x2:to.x,y2:to.y,...attrs});
@@ -31,7 +37,7 @@ function render(){
   $('pieces').replaceChildren(...board.pieces.filter(p=>!board.half||p.y>=344).map(p=>{
     const g=svg('g',{transform:`translate(${p.x} ${p.y})`,tabindex:0,role:'button','data-id':p.id,'aria-label':TYPES[p.kind]+(p.kind==='blue'||p.kind==='red'?' '+p.number:''),'aria-pressed':chosen===p.id});
     const halo=svg('circle',{r:23,fill:'none',stroke:'#fff869','stroke-width':3,class:'highlight',opacity:chosen===p.id?1:0});
-    const hit=svg('circle',{r:24,fill:'transparent','pointer-events':'all'});
+    const hit=svg('circle',{r:33,fill:'transparent','pointer-events':'all'});
     g.append(hit,halo);
     if(p.kind==='cone'){
       g.append(svg('path',{d:'M0 -13 11 8H-11Z',fill:'#ffd15d',stroke:'#392915','stroke-width':2}),svg('path',{d:'M-13 9H13',stroke:'#ffd15d','stroke-width':4}));
@@ -52,7 +58,8 @@ function render(){
     return g;
   }));
   $('undo').disabled=!undoStack.length;
-  $('remove').disabled=!chosen;
+  $('remove').hidden=!chosen;
+  showHint();
   if(focused) item(focused)?.focus({preventScroll:true});
 }
 function renderLibrary(){
@@ -82,7 +89,7 @@ function guide(from,to){
 function hideGuide(){$('guide').setAttribute('visibility','hidden');}
 document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>{
   mode=button.dataset.mode;pending=chosen=null;hideGuide();render();
-  $('piece-option').hidden=mode!=='add';$('tool-help').textContent=modes[mode];
+  $('piece-option').hidden=mode!=='add';message();
   document.querySelectorAll('[data-mode]').forEach(x=>x.setAttribute('aria-pressed',x===button));
 }));
 pitch.addEventListener('pointerdown',e=>{
@@ -112,13 +119,13 @@ pitch.addEventListener('pointerup',e=>{
   if(mode==='arrow'){
     if(moved||pending){
       const next=addArrow(board,pending??from,at);pending=null;
-      if(next===board)message('Marca dos puntos separados.');
+      if(next===board){showHint();message('Prueba con dos puntos más separados.');}
       else commit(next,'Flecha añadida.');
-    }else{pending=at;message('Ahora toca el destino de la flecha.');guide(at,{x:at.x+1,y:at.y+1});}
+    }else{pending=at;message();showHint();guide(at,{x:at.x+1,y:at.y+1});}
     return;
   }
   if(moved&&board.pieces.some(p=>p.id===id)){commit(move(board,id,at),'Ficha movida.');return;}
-  if(id){chosen=id;render();message('Seleccionado. Toca otra posición para mover la ficha, o usa Borrar selección.');}
+  if(id){chosen=id;render();message();}
   else if(board.pieces.some(p=>p.id===chosen))commit(move(board,chosen,at),'Ficha movida.');
   else{chosen=null;render();}
 });
@@ -135,7 +142,7 @@ $('undo').addEventListener('click',()=>{
   const previous=undoStack.pop();if(!previous)return;
   board=previous;pending=chosen=null;hideGuide();render();persist('Cambio deshecho.');
 });
-$('remove').addEventListener('click',()=>{if(chosen)commit(remove(board,chosen),'Elemento borrado.');});
+$('remove').addEventListener('click',()=>{if(chosen){commit(remove(board,chosen),'Elemento borrado.');$('campo-titulo').focus();}});
 $('view').addEventListener('click',()=>commit({...board,half:!board.half},board.half?'Campo completo.':'Viendo la mitad inferior. Las otras fichas siguen guardadas.'));
 $('apply').addEventListener('click',()=>commit($('formation').value==='empty'?{pieces:[],arrows:[],half:false}:formation(Number($('formation').value)),'Ejemplo cargado. Puedes deshacerlo.'));
 $('save-play').addEventListener('click',()=>{
@@ -146,7 +153,7 @@ $('save-dialog').addEventListener('close',()=>{
   const next=archive(plays,board,$('play-title').value);
   if(!next){message(plays.length>=30?'Ya tienes 30 jugadas guardadas. Borra una antes de guardar otra.':'Escribe un nombre para tu jugada.');return;}
   const previous=plays;plays=next;
-  if(persist('Jugada guardada en este navegador.'))renderLibrary();
+  if(persist('Jugada guardada en este navegador.')){$('library-panel').open=true;renderLibrary();}
   else plays=previous;
 });
 $('delete-dialog').addEventListener('close',()=>{

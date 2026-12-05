@@ -20,6 +20,24 @@ try{
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'))foreign.push(r.url());});
   await p.goto(url);
+  // SIMPLE-1: the first screen exposes the pitch, big tools and undo.
+  for(const [width,height] of [[320,640],[390,844]]){
+    await p.setViewportSize({width,height});
+    const boxes=await p.locator('.tools button,#undo').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,bottom:r.bottom};}));
+    assert.equal(boxes.length,4);
+    assert.ok(boxes.every(box=>box.width>=56&&box.height>=56&&box.bottom<=height));
+    assert.ok((await p.locator('#pitch').boundingBox()).y<height/2);
+    assert.equal(await p.locator('#options-panel').getAttribute('open'),null);
+    assert.equal(await p.locator('#library-panel').getAttribute('open'),null);
+    console.log(`SIMPLE-1 ${width}×${height}: ${boxes.map(b=>Math.round(b.width)+'×'+Math.round(b.height)).join(', ')}`);
+  }
+  await p.locator('#options-panel > summary').click();
+  await p.locator('#formation').selectOption('8');
+  await p.getByRole('button',{name:'Cargar ejemplo'}).click();
+  assert.equal(await p.locator('#pieces [role=button]').count(),17);
+  assert.equal(await p.getByRole('button',{name:/Equipo azul [1-8]$/}).count(),8);
+  assert.equal(await p.getByRole('button',{name:/Equipo naranja [1-8]$/}).count(),8);
+  await p.locator('#options-panel > summary').click();
   const piece=p.getByRole('button',{name:'Equipo azul 1',exact:true});
   const starting=await piece.getAttribute('transform');
   await piece.focus();
@@ -28,20 +46,37 @@ try{
   await p.getByRole('button',{name:'Deshacer',exact:true}).click();
   assert.equal(await piece.getAttribute('transform'),starting);
   const pitch=p.locator('#pitch');
+  const pitchPoint=(x,y)=>pitch.evaluate((s,[x,y])=>{const t=s.createSVGPoint();t.x=x;t.y=y;const p=t.matrixTransform(s.getScreenCTM());return {x:p.x,y:p.y};},[x,y]);
   const fieldTap=async(x,y)=>{
-    const at=await pitch.evaluate((s,[x,y])=>{const t=s.createSVGPoint();t.x=x;t.y=y;const p=t.matrixTransform(s.getScreenCTM());return {x:p.x,y:p.y};},[x,y]);
+    const at=await pitchPoint(x,y);
     await p.touchscreen.tap(at.x,at.y);
   };
-  await p.getByRole('button',{name:'Añadir ficha'}).click();
-  await p.getByLabel('Ficha que quieres añadir').selectOption('cone');
+  await pitch.scrollIntoViewIfNeeded();
+  await fieldTap(240,604);
+  assert.match(await p.locator('#tool-help').textContent(),/dónde va/);
+  await fieldTap(65,565);
+  const twoTapPosition=await piece.getAttribute('transform');
+  assert.notEqual(twoTapPosition,starting);
+  const cdp=await c.newCDPSession(p);
+  const from=await pitchPoint(65,565),to=await pitchPoint(95,465);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[to]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.notEqual(await piece.getAttribute('transform'),twoTapPosition);
+  await p.getByRole('button',{name:'Deshacer',exact:true}).click();
+  assert.equal(await piece.getAttribute('transform'),twoTapPosition);
+  await p.getByRole('button',{name:'Añadir',exact:true}).click();
+  await p.getByLabel('Qué añadir').selectOption('cone');
   await pitch.scrollIntoViewIfNeeded();
   await fieldTap(110,280);
   assert.equal(await p.getByRole('button',{name:'Cono',exact:true}).count(),1);
-  await p.getByRole('button',{name:'Dibujar flecha'}).click();
+  await p.getByRole('button',{name:'Flecha',exact:true}).click();
   await pitch.scrollIntoViewIfNeeded();
   await fieldTap(70,230);
+  assert.match(await p.locator('#tool-help').textContent(),/dónde acaba/);
   await fieldTap(130,320);
   assert.equal(await p.getByRole('button',{name:'Flecha 1',exact:true}).count(),1);
+  await p.locator('#options-panel > summary').click();
   await p.getByRole('button',{name:'Ver medio campo'}).click();
   assert.equal(await pitch.getAttribute('viewBox'),'0 330 480 330');
   await p.getByRole('button',{name:'Ver campo completo'}).click();
@@ -59,7 +94,9 @@ try{
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await c.setOffline(true);
   await p.reload();
+  await p.locator('#library-panel > summary').click();
   await p.getByRole('button',{name:'Abrir Pase de prueba'}).click();
+  assert.equal(await p.locator('#pieces [role=button]').count(),18);
   assert.equal(await p.getByRole('button',{name:'Flecha 1'}).count(),1);
   assert.equal(await p.getByRole('button',{name:'Cono',exact:true}).count(),1);
   assert.deepEqual(errors,[]);
@@ -68,5 +105,5 @@ try{
     await p.setViewportSize({width,height:844});
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
-  console.log('PASS touch tools, keyboard move/undo, half pitch, named save, PNG, no external traffic and offline reopening');
+  console.log('PASS simple tools, football 8, touch drag and two taps, keyboard/undo, half pitch, named save, PNG and offline reopening');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
