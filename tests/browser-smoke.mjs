@@ -19,6 +19,13 @@ try{
   const p=await c.newPage(), errors=[], foreign=[];
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'))foreign.push(r.url());});
+  await p.addInitScript(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(window.blockBoardWrites&&key==='pizarra-de-futbol:v1')throw new Error('test blocked storage');
+      return write.call(this,key,value);
+    };
+  });
   await p.goto(url);
   const menuOpen=p.getByRole('button',{name:'Opciones',exact:true});
   const menu=p.getByRole('dialog',{name:'Opciones',exact:true});
@@ -37,12 +44,21 @@ try{
     const optionsBox=await menuOpen.boundingBox();
     assert.ok(optionsBox && optionsBox.y+optionsBox.height<130 && optionsBox.height>=44);
     assert.equal(await menu.isVisible(),false);
+    const quickSizes=[];
+    for(const text of ['Compartir app','Guardar jugada','Reiniciar pizarra']){
+      const box=await p.getByRole('button',{name:text,exact:true}).boundingBox();
+      assert.ok(box && box.width>=56 && box.height>=48 && box.y+box.height<height/2,
+        `${text} visible y grande al entrar a ${width} × ${height}`);
+      quickSizes.push(Math.round(box.width)+'×'+Math.round(box.height));
+    }
     await menuOpen.click();
     assert.ok((await menu.boundingBox()).height<=height);
-    for(const text of ['Guardar jugada','Descargar PNG','Compartir app'])
-      assert.equal(await menu.getByRole('button',{name:text}).isVisible(),true);
+    assert.equal(await menu.getByRole('button',{name:'Descargar PNG'}).isVisible(),true);
+    for(const text of ['Guardar jugada','Compartir app','Reiniciar pizarra'])
+      assert.equal(await menu.getByRole('button',{name:text}).count(),0);
     await closeMenu();
     assert.equal(await p.locator('#library-panel').getAttribute('open'),null);
+    console.log('QUICK-1 '+width+'×'+height+': '+quickSizes.join(', '));
     console.log(`SIMPLE-1 ${width}×${height}: ${boxes.map(b=>Math.round(b.width)+'×'+Math.round(b.height)).join(', ')}`);
   }
   assert.equal(await p.locator('#pieces [role=button]').count(),17,'fresh board defaults to football 8');
@@ -96,24 +112,64 @@ try{
   await pitch.scrollIntoViewIfNeeded();
   await fieldTap(70,230);
   assert.match(await p.locator('#tool-help').textContent(),/dónde acaba/);
+  assert.equal(await p.locator('#reset-board').isDisabled(),true);
+  assert.equal(await p.locator('#save-play').isDisabled(),true);
+  assert.equal(await p.locator('#share-app').isDisabled(),true);
   await fieldTap(130,320);
   assert.equal(await p.getByRole('button',{name:'Flecha 1',exact:true}).count(),1);
   await menuOpen.click();
   await p.getByRole('button',{name:'Ver medio campo'}).click();
   assert.equal(await pitch.getAttribute('viewBox'),'0 330 480 330');
   await p.getByRole('button',{name:'Ver campo completo'}).click();
-  await p.getByRole('button',{name:'Guardar jugada',exact:true}).click();
+  await closeMenu();
+  const quickSave=p.getByRole('button',{name:'Guardar jugada',exact:true});
+  await quickSave.click();
   assert.equal(await p.locator('dialog[open]').count(),1);
   assert.equal(await menu.isVisible(),false);
   await p.getByLabel('Nombre de la jugada').fill('Pase de prueba');
   await p.getByRole('button',{name:'Guardar',exact:true}).click();
+  await p.getByText('Jugada guardada.',{exact:false}).first().waitFor();
+  await p.waitForFunction(()=>document.activeElement?.id==='save-play');
+  const readBoard=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('pizarra-de-futbol:v1')));
+  const saved=await readBoard();
+  assert.equal(saved.plays.length,1);
+  await p.evaluate(()=>{window.blockBoardWrites=true;});
+  await quickSave.click();
+  await p.getByLabel('Nombre de la jugada').fill('Sin guardar');
+  await p.getByRole('button',{name:'Guardar',exact:true}).click();
+  await p.getByText('No se pudo guardar la jugada.',{exact:false}).first().waitFor();
+  assert.deepEqual(await readBoard(),saved);
+
+  const reset=p.getByRole('button',{name:'Reiniciar pizarra',exact:true});
+  await reset.click();
+  const confirm=p.getByRole('dialog',{name:'¿Reiniciar la pizarra?'});
+  await confirm.getByRole('button',{name:'Cancelar',exact:true}).click();
+  assert.equal(await p.locator('#pieces [role=button]').count(),18);
+  assert.equal(await p.getByRole('button',{name:'Flecha 1'}).count(),1);
+  await reset.click();
+  await confirm.getByRole('button',{name:'Reiniciar',exact:true}).click();
+  await p.getByText('Pizarra reiniciada, pero no se pudo guardar el borrador.',{exact:true}).waitFor();
+  assert.equal(await p.locator('#pieces [role=button]').count(),17);
+  assert.equal(await p.getByRole('button',{name:'Flecha 1'}).count(),0);
+  assert.deepEqual(await readBoard(),saved,'storage failure must not overwrite previously saved board');
+  await p.evaluate(()=>{window.blockBoardWrites=false;});
+  await p.getByRole('button',{name:'Deshacer',exact:true}).click();
+  assert.deepEqual(await readBoard(),saved,'undo restores draft including the arrow and cone');
+  await reset.click();
+  await confirm.getByRole('button',{name:'Reiniciar',exact:true}).click();
+  await p.getByText('Pizarra reiniciada. Puedes tocar Deshacer.',{exact:true}).waitFor();
+  assert.equal((await readBoard()).draft.pieces.length,17);
+  assert.deepEqual((await readBoard()).plays,saved.plays);
+  await p.getByRole('button',{name:'Deshacer',exact:true}).click();
+  assert.deepEqual(await readBoard(),saved);
+
+  await menuOpen.click();
   await p.getByRole('button',{name:'Abrir Pase de prueba'}).waitFor();
-  assert.equal(await p.locator('dialog[open]').count(),1);
-  assert.equal(await menu.isVisible(),true);
   await p.getByRole('button',{name:'Borrar Pase de prueba'}).click();
   assert.equal(await p.locator('dialog[open]').count(),1);
   await p.locator('#delete-dialog').getByRole('button',{name:'Cancelar'}).click();
   await menu.waitFor();
+  await closeMenu();
   // SHARE-1: share only the public app URL, not the current board or title.
   await p.evaluate(()=>{
     window.shareEvent={};window.copyCalls=[];
@@ -138,6 +194,9 @@ try{
   assert.equal(await p.getByLabel('Enlace de la app').inputValue(),canonical);
   assert.equal(await p.getByLabel('Enlace de la app').evaluate(node=>node===document.activeElement),true);
 
+  await p.getByRole('dialog',{name:'Compartir app'}).getByRole('button',{name:'Cerrar'}).click();
+  await p.waitForFunction(()=>document.activeElement?.id==='share-app');
+  await menuOpen.click();
   const download=p.waitForEvent('download');
   await p.getByRole('button',{name:'Descargar PNG'}).click();
   const png=await download;
@@ -172,5 +231,5 @@ try{
     await p.setViewportSize({width,height:844});
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
-  console.log('PASS upper Options dialog, default football 8, stitched ball PNG, simple tools, touch drag and two taps, keyboard/undo, half pitch, named save, PNG and offline reopening');
+  console.log('PASS visible shortcuts, save/storage error, reset/cancel/undo, share fallbacks, upper Options, simple tools, touch drag and two taps, keyboard/undo, half pitch, named save, PNG and offline reopening');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
