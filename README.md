@@ -29,3 +29,5 @@ GitHub Pages sirve estos archivos directamente, sin compilación. No hay depende
 [Opciones arriba, balón y fútbol 8](docs/specs/2026-12-05-board-options-design.md).
 
 [Accesos directos y pruebas](docs/specs/2026-12-05-board-shortcuts-design.md).
+
+[Campo completo en móvil](docs/specs/2026-12-05-fit-board-mobile-design.md): los atajos se compactan y el campo se ajusta al espacio disponible.

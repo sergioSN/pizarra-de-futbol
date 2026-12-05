@@ -18,3 +18,5 @@ ni Deshacer.
 
 Evidencia: tests/browser-smoke.mjs y tests/browser-upgrade.mjs.
 Dot mantiene diseño y pruebas. Sin decisiones bloqueantes.
+
+Los atajos conservan icono y texto; la altura táctil para la vista móvil compacta es 44 px según [Campo completo en móvil](2026-12-05-fit-board-mobile-design.md).

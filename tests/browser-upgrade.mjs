@@ -7,14 +7,15 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=new URL('../',import.meta.url),prefix='/pizarra-de-futbol/';
 const types={html:'text/html',mjs:'text/javascript',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
 let release=4;
+const v5='218587e68e5bbabda9d084344ed9e03909be2550';
 const v4='7567a891bfd889c32c93402f5460064c4d6f1e75';
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   const file=path===prefix?'index.html':path.slice(prefix.length);
   if(!path.startsWith(prefix)||!/^(?:icons\/)?[a-z0-9._-]+$/.test(file))return res.writeHead(404).end();
   try{
-    let b=release===4?execFileSync('git',['show',`${v4}:${file}`],{cwd:root,stdio:['ignore','pipe','ignore']}):await readFile(new URL(file,root));
-    if(release===6&&file==='sw.js')b=b.toString().replace("prefix+'v5'","prefix+'v6'");
+    const previous=release===4?v4:release===5?v5:null;
+    const b=previous?execFileSync('git',['show',`${previous}:${file}`],{cwd:root,stdio:['ignore','pipe','ignore']}):await readFile(new URL(file,root));
     res.writeHead(200,{'Content-Type':types[file.split('.').at(-1)],'Cache-Control':'no-store'}).end(b);
   }catch{res.writeHead(404).end();}
 });

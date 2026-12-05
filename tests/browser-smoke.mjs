@@ -1,3 +1,4 @@
+// @linked docs/specs/2026-12-05-fit-board-mobile-design.md
 // @linked docs/specs/2026-12-05-first-board-design.md
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -34,20 +35,32 @@ try{
     await menu.waitFor({state:'hidden'});
     await p.waitForFunction(()=>document.activeElement?.id==='options-open');
   };
-  // SIMPLE-1: the first screen exposes the pitch, big tools and undo.
-  for(const [width,height] of [[320,640],[390,844]]){
+  // FIT-1/FIT-2: the entire pitch and its controls fit in the initial viewport.
+  for(const [width,height] of [[320,640],[360,640],[390,844]]){
     await p.setViewportSize({width,height});
     const boxes=await p.locator('.tools button,#undo').evaluateAll(nodes=>nodes.map(node=>{const r=node.getBoundingClientRect();return {width:r.width,height:r.height,bottom:r.bottom};}));
     assert.equal(boxes.length,4);
-    assert.ok(boxes.every(box=>box.width>=56&&box.height>=56&&box.bottom<=height));
-    assert.ok((await p.locator('#pitch').boundingBox()).y<height/2);
+    assert.ok(boxes.every(box=>box.width>=44&&box.height>=44&&box.bottom<=height));
+    const assertFit=async(mode)=>{
+      await p.locator(`[data-mode=${mode}]`).click();
+      await p.evaluate(()=>window.scrollTo(0,0));
+      const field=await p.locator('#pitch').boundingBox();
+      assert.ok(field && field.height>=250 && field.y+field.height<=height+1,
+        `FIT-1 ${mode} ${width}×${height}: pitch bottom ${field.y+field.height}`);
+      assert.ok(Math.abs(field.width / field.height - 480 / 660)<.01,'pitch is not stretched');
+      assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+      if(mode==='add') assert.ok((await p.locator('#piece-kind').boundingBox()).height>=44);
+    };
+    await assertFit('move');
+    await assertFit('add');
+    await assertFit('move');
     const optionsBox=await menuOpen.boundingBox();
     assert.ok(optionsBox && optionsBox.y+optionsBox.height<130 && optionsBox.height>=44);
     assert.equal(await menu.isVisible(),false);
     const quickSizes=[];
     for(const text of ['Compartir app','Guardar jugada','Reiniciar pizarra']){
       const box=await p.getByRole('button',{name:text,exact:true}).boundingBox();
-      assert.ok(box && box.width>=56 && box.height>=48 && box.y+box.height<height/2,
+      assert.ok(box && box.width>=44 && box.height>=44 && box.y+box.height<height/2,
         `${text} visible y grande al entrar a ${width} × ${height}`);
       quickSizes.push(Math.round(box.width)+'×'+Math.round(box.height));
     }
@@ -216,8 +229,16 @@ try{
   assert.deepEqual(ballColors.center,[24,32,34]);
   assert.ok(ballColors.white>100,'export retains white ball panel');
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
+  await p.setViewportSize({width:320,height:640});
   await c.setOffline(true);
+  await p.evaluate(()=>window.scrollTo(0,0));
+  const offlineField=await p.locator('#pitch').boundingBox();
+  assert.ok(offlineField.y+offlineField.height<=641,'full pitch on offline phone');
   await p.reload();
+  await p.evaluate(()=>window.scrollTo(0,0));
+  const cachedField=await p.locator('#pitch').boundingBox();
+  assert.ok(cachedField.y+cachedField.height<=641,'full pitch after offline reload');
+  await p.setViewportSize({width:390,height:844});
   await menuOpen.click();
   await p.locator('#library-panel > summary').click();
   await p.getByRole('button',{name:'Abrir Pase de prueba'}).click();
