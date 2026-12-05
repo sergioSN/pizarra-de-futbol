@@ -1,0 +1,5 @@
+- Base verificada: main v6, df2e1a7e25a07567721090f0c82320a000903706. Harness d496bb738c588225f47d0b56a5c4cfdc1d16feb1.
+- IP-1/2: el gate comenzó en rojo al no existir la vista. Acorn analiza `ipad.js` como ES5. Chromium (768 y 1024 px) comprueba campo visible, controles, Touch Events, dos toques, nombre literal, recarga, reinicio y fallo de almacenamiento.
+- IP-3: cuatro pruebas de modelo, recorrido moderno con uso offline y cadena v4→v5→v6→v7 con datos preservados. La edición ligera se abre también estando activo el worker moderno.
+- IP-4: Safari físico, HTTPS y pantalla de inicio quedan pendientes. No se ha certificado compatibilidad en un equipo de 2012.
+- Revisión del diff: el worker cambia la versión y omite tres rutas exactas; HTML, CSS, JS y clave de almacenamiento del editor moderno no cambian.

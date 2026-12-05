@@ -31,3 +31,7 @@ GitHub Pages sirve estos archivos directamente, sin compilación. No hay depende
 [Accesos directos y pruebas](docs/specs/2026-12-05-board-shortcuts-design.md).
 
 [Campo completo en móvil](docs/specs/2026-12-05-fit-board-mobile-design.md): los atajos se compactan y el campo se ajusta al espacio disponible.
+
+### iPad mini antiguo (iOS 9.3.5)
+
+Abre la [edición ligera para iPad](https://sergiosn.github.io/pizarra-de-futbol/ipad.html) en Safari. Usa **Mover**, **Flecha**, **Guardar** o **Mis jugadas**. Puedes añadir el enlace a Inicio, pero la página necesita conexión al abrir. El guardado es local a esta edición y no comparte la biblioteca con la PWA moderna. [Diseño y pruebas](docs/specs/2026-12-05-ipad-legacy-design.md).

@@ -1,0 +1,1 @@
+IP-1/2/3: archivos nuevos ipad.html, ipad.css, ipad.js y tests/browser-ipad.mjs; actualizar sw.js, test de actualización y documentación. No modificar la UI ni los datos del editor moderno. IP-4 se prueba en el equipo de Sergio.
