@@ -9,7 +9,8 @@ let sequence = 0;
 const uid = () => globalThis.crypto?.randomUUID?.() ?? ('p-'+Date.now()+'-'+(++sequence));
 // @linked docs/specs/2026-12-05-simple-board-design.md
 const rows = {5:[1,2,2],7:[1,3,2,1],8:[1,3,3,1],11:[1,4,3,3]};
-export function formation(n=7){
+// @linked docs/specs/2026-12-05-board-options-design.md
+export function formation(n=8){
   const groups = rows[n];
   if (!groups) throw new RangeError('Alineación no disponible');
   let number=0;

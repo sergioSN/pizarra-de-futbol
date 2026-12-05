@@ -6,15 +6,15 @@ import {execFileSync} from 'node:child_process';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=new URL('../',import.meta.url),prefix='/pizarra-de-futbol/';
 const types={html:'text/html',mjs:'text/javascript',js:'text/javascript',css:'text/css',svg:'image/svg+xml',png:'image/png',webmanifest:'application/manifest+json'};
-let release=2;
-const v2='b4310096c3e6d5f23fed731bd281d3d98d0e61e0';
+let release=3;
+const v3='39cfb59e85dfff1686fd9c1dd31465ae39276f67';
 const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://127.0.0.1').pathname;
   const file=path===prefix?'index.html':path.slice(prefix.length);
   if(!path.startsWith(prefix)||!/^(?:icons\/)?[a-z0-9._-]+$/.test(file))return res.writeHead(404).end();
   try{
-    let b=release===2?execFileSync('git',['show',`${v2}:${file}`],{cwd:root,stdio:['ignore','pipe','ignore']}):await readFile(new URL(file,root));
-    if(release===4&&file==='sw.js')b=b.toString().replace("prefix+'v3'","prefix+'v4'");
+    let b=release===3?execFileSync('git',['show',`${v3}:${file}`],{cwd:root,stdio:['ignore','pipe','ignore']}):await readFile(new URL(file,root));
+    if(release===5&&file==='sw.js')b=b.toString().replace("prefix+'v4'","prefix+'v5'");
     res.writeHead(200,{'Content-Type':types[file.split('.').at(-1)],'Cache-Control':'no-store'}).end(b);
   }catch{res.writeHead(404).end();}
 });
@@ -40,41 +40,40 @@ try{
   await p.goto(url);
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await p.locator('#options-panel > summary').click();
-  await p.locator('#formation').selectOption('8');
+  await p.locator('#formation').selectOption('7');
   await p.locator('#apply').click();
   await p.locator('#save-play').click();
-  await p.locator('#play-title').fill('Jugada v2');
+  await p.locator('#play-title').fill('Jugada v3');
   await p.getByRole('button',{name:'Guardar',exact:true}).click();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('pizarra-de-futbol:v1')).plays.length===1);
   const old=await stored(p);
-  assert.equal(old.draft.pieces.length,17);
+  assert.equal(old.draft.pieces.length,15);
   await p.evaluate(()=>navigator.serviceWorker.addEventListener('controllerchange',()=>{window.didUpgrade=true;},{once:true}));
-  release=3;
+  release=4;
   await check(p);
   await p.waitForFunction(()=>window.didUpgrade,undefined,{timeout:8000});
-  await cached(p,3);
-  assert.equal(await p.locator('#update-board').count(),0,'v2 did not have the banner');
+  await cached(p,4);
+  await p.getByRole('button',{name:'Actualizar pizarra'}).waitFor();
   await offline(c,p,true);
   await p.reload();
   await p.locator('#update-board').waitFor({state:'attached'});
-  assert.equal(await p.locator('#update-board').isVisible(),false,'no banner on first opening v3');
-  assert.deepEqual(await stored(p),old,'v2 draft and library survive offline');
+  assert.equal(await p.locator('#update-board').isVisible(),false,'no banner on first opening v4');
+  assert.deepEqual(await stored(p),old,'v3 draft and library survive offline');
   await offline(c,p,false);
 
   // The next check is automatic when the browser returns online.
-  release=4;
-  await p.locator('#options-panel > summary').click();
-  await p.locator('#save-play').click();
-  assert.equal(await p.locator('#save-dialog').isVisible(),true);
+  release=5;
+  await p.locator('#options-open').click();
+  assert.equal(await p.locator('#options-dialog').isVisible(),true);
+  assert.equal(await p.locator('#formation').inputValue(),'7','the stored 7-side draft is retained');
   await offline(c,p,true);
   await offline(c,p,false);
-  await p.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith(':v4')) && (await caches.keys()).length===1,undefined,{timeout:8000});
+  await p.waitForFunction(async()=> (await caches.keys()).some(k=>k.endsWith(':v5')) && (await caches.keys()).length===1,undefined,{timeout:8000});
   assert.equal(await p.locator('#update-board').isVisible(),false,'does not appear during a dialog');
-  await p.locator('#save-dialog').getByRole('button',{name:'Cancelar'}).click();
+  await p.locator('#options-close').click();
   const update=p.getByRole('button',{name:'Actualizar pizarra'});
   await update.waitFor();
   assert.equal(await update.isEnabled(),true);
-  await p.locator('#options-panel > summary').click();
 
   await p.locator('[data-mode=arrow]').click();
   await p.locator('#pitch').tap({position:{x:81,y:130}});
@@ -91,7 +90,7 @@ try{
   await p.evaluate(()=>{window.blockBoardWrites=true;window.pageSentinel=1;});
   await p.locator('[data-mode=add]').click();
   await p.locator('#pitch').tap({position:{x:91,y:125}});
-  assert.equal(await p.locator('#pieces [role=button]').count(),18);
+  assert.equal(await p.locator('#pieces [role=button]').count(),16);
   await update.click();
   await p.getByText('No se pudo guardar el borrador.',{exact:false}).first().waitFor();
   assert.equal(await p.evaluate(()=>window.pageSentinel),1,'never reload a draft with blocked storage');
@@ -102,8 +101,8 @@ try{
   await update.click();
   await p.waitForFunction(()=>window.pageSentinel===undefined);
   assert.equal(await p.locator('#update-board').isVisible(),false);
-  assert.equal(await p.locator('#pieces [role=button]').count(),18);
+  assert.equal(await p.locator('#pieces [role=button]').count(),16);
   assert.deepEqual((await stored(p)).plays,old.plays);
   assert.deepEqual(errors,[]);
-  console.log('PASS v2 → v3 and v3 → v4, justified banner only, blocked during editing, dirty draft and saved plays preserved offline');
+  console.log('PASS v3 → v4 and v4 → v5, justified banner only, blocked during editing, dirty draft and saved plays preserved offline');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

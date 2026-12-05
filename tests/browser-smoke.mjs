@@ -20,6 +20,13 @@ try{
   p.on('pageerror',e=>errors.push(e.message));
   p.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'))foreign.push(r.url());});
   await p.goto(url);
+  const menuOpen=p.getByRole('button',{name:'Opciones',exact:true});
+  const menu=p.getByRole('dialog',{name:'Opciones',exact:true});
+  const closeMenu=async()=>{
+    await menu.getByRole('button',{name:'Cerrar',exact:true}).click();
+    await menu.waitFor({state:'hidden'});
+    await p.waitForFunction(()=>document.activeElement?.id==='options-open');
+  };
   // SIMPLE-1: the first screen exposes the pitch, big tools and undo.
   for(const [width,height] of [[320,640],[390,844]]){
     await p.setViewportSize({width,height});
@@ -27,17 +34,32 @@ try{
     assert.equal(boxes.length,4);
     assert.ok(boxes.every(box=>box.width>=56&&box.height>=56&&box.bottom<=height));
     assert.ok((await p.locator('#pitch').boundingBox()).y<height/2);
-    assert.equal(await p.locator('#options-panel').getAttribute('open'),null);
+    const optionsBox=await menuOpen.boundingBox();
+    assert.ok(optionsBox && optionsBox.y+optionsBox.height<130 && optionsBox.height>=44);
+    assert.equal(await menu.isVisible(),false);
+    await menuOpen.click();
+    assert.ok((await menu.boundingBox()).height<=height);
+    for(const text of ['Guardar jugada','Descargar PNG','Compartir app'])
+      assert.equal(await menu.getByRole('button',{name:text}).isVisible(),true);
+    await closeMenu();
     assert.equal(await p.locator('#library-panel').getAttribute('open'),null);
     console.log(`SIMPLE-1 ${width}×${height}: ${boxes.map(b=>Math.round(b.width)+'×'+Math.round(b.height)).join(', ')}`);
   }
-  await p.locator('#options-panel > summary').click();
-  await p.locator('#formation').selectOption('8');
-  await p.getByRole('button',{name:'Cargar ejemplo'}).click();
-  assert.equal(await p.locator('#pieces [role=button]').count(),17);
+  assert.equal(await p.locator('#pieces [role=button]').count(),17,'fresh board defaults to football 8');
   assert.equal(await p.getByRole('button',{name:/Equipo azul [1-8]$/}).count(),8);
   assert.equal(await p.getByRole('button',{name:/Equipo naranja [1-8]$/}).count(),8);
-  await p.locator('#options-panel > summary').click();
+  assert.ok(await p.getByRole('button',{name:'Balón',exact:true}).locator('[data-ball-art] circle').count());
+  await menuOpen.click();
+  assert.equal(await p.locator('#formation').inputValue(),'8');
+  assert.deepEqual(await p.locator('#formation option').evaluateAll(nodes=>nodes.map(el=>el.value)),['5','7','8','11','empty']);
+  await p.locator('#formation').selectOption('7');
+  await p.getByRole('button',{name:'Cargar ejemplo'}).click();
+  assert.equal(await p.locator('#pieces [role=button]').count(),15);
+  await p.locator('#formation').selectOption('8');
+  await p.getByRole('button',{name:'Cargar ejemplo'}).click();
+  const scrollBefore=await p.evaluate(()=>scrollY);
+  await closeMenu();
+  assert.equal(await p.evaluate(()=>scrollY),scrollBefore);
   const piece=p.getByRole('button',{name:'Equipo azul 1',exact:true});
   const starting=await piece.getAttribute('transform');
   await piece.focus();
@@ -76,14 +98,22 @@ try{
   assert.match(await p.locator('#tool-help').textContent(),/dónde acaba/);
   await fieldTap(130,320);
   assert.equal(await p.getByRole('button',{name:'Flecha 1',exact:true}).count(),1);
-  await p.locator('#options-panel > summary').click();
+  await menuOpen.click();
   await p.getByRole('button',{name:'Ver medio campo'}).click();
   assert.equal(await pitch.getAttribute('viewBox'),'0 330 480 330');
   await p.getByRole('button',{name:'Ver campo completo'}).click();
   await p.getByRole('button',{name:'Guardar jugada',exact:true}).click();
+  assert.equal(await p.locator('dialog[open]').count(),1);
+  assert.equal(await menu.isVisible(),false);
   await p.getByLabel('Nombre de la jugada').fill('Pase de prueba');
   await p.getByRole('button',{name:'Guardar',exact:true}).click();
   await p.getByRole('button',{name:'Abrir Pase de prueba'}).waitFor();
+  assert.equal(await p.locator('dialog[open]').count(),1);
+  assert.equal(await menu.isVisible(),true);
+  await p.getByRole('button',{name:'Borrar Pase de prueba'}).click();
+  assert.equal(await p.locator('dialog[open]').count(),1);
+  await p.locator('#delete-dialog').getByRole('button',{name:'Cancelar'}).click();
+  await menu.waitFor();
   // SHARE-1: share only the public app URL, not the current board or title.
   await p.evaluate(()=>{
     window.shareEvent={};window.copyCalls=[];
@@ -115,11 +145,24 @@ try{
   const contents=await readFile(await png.path());
   assert.equal(contents.subarray(1,4).toString(),'PNG');
   assert.equal(contents.readUInt32BE(16),960);
+  const ballColors=await p.evaluate(async base64=>{
+    const img=new Image();img.src='data:image/png;base64,'+base64;await img.decode();
+    const canvas=document.createElement('canvas');canvas.width=960;canvas.height=1320;
+    const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);
+    const center=[...ctx.getImageData(480,660,1,1).data].slice(0,3);
+    const pixels=ctx.getImageData(450,630,60,60).data;
+    let white=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]===255&&pixels[i+1]===255&&pixels[i+2]===255)white++;
+    return {center,white};
+  },contents.toString('base64'));
+  assert.deepEqual(ballColors.center,[24,32,34]);
+  assert.ok(ballColors.white>100,'export retains white ball panel');
   await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
   await c.setOffline(true);
   await p.reload();
+  await menuOpen.click();
   await p.locator('#library-panel > summary').click();
   await p.getByRole('button',{name:'Abrir Pase de prueba'}).click();
+  await menu.waitFor({state:'hidden'});
   assert.equal(await p.locator('#pieces [role=button]').count(),18);
   assert.equal(await p.getByRole('button',{name:'Flecha 1'}).count(),1);
   assert.equal(await p.getByRole('button',{name:'Cono',exact:true}).count(),1);
@@ -129,5 +172,5 @@ try{
     await p.setViewportSize({width,height:844});
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
-  console.log('PASS simple tools, football 8, touch drag and two taps, keyboard/undo, half pitch, named save, PNG and offline reopening');
+  console.log('PASS upper Options dialog, default football 8, stitched ball PNG, simple tools, touch drag and two taps, keyboard/undo, half pitch, named save, PNG and offline reopening');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

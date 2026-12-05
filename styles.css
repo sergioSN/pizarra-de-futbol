@@ -2,13 +2,12 @@
 :root{color-scheme:light;--green:#102b26;--ink:#172a27;--muted:#415950;--line:#b8c8bc;--paper:#fff;--ui:#f0f3eb;--lime:#e9fb92;--focus:#bc601c;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#e8eee8;color:var(--ink)} a{color:inherit}
-.wrap{width:min(100% - 24px,960px);margin-inline:auto}
+.wrap{width:min(100% - 24px,620px);margin-inline:auto}
 .header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 0}
 .brand,.header-end,.editor-actions{display:flex;align-items:center;gap:8px}.header-end,.editor-actions{justify-content:flex-end;flex-wrap:wrap}
 h1,h2{margin:0;line-height:1.12}h1{font-size:clamp(1.14rem,5vw,1.8rem)}h2{font-size:1.18rem}
-.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:12px;align-items:start}
+.layout{display:block}
 .pane{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
-.sidebar{display:grid;gap:12px}
 .section-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;gap:6px}
 .badge{font-size:.73rem;background:#e6f4dd;color:#264031;padding:5px 8px;border-radius:20px;white-space:nowrap}
 button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:9px}
@@ -46,7 +45,7 @@ dialog{color:var(--ink);border:1px solid var(--line);border-radius:14px;max-widt
 dialog::backdrop{background:#112a25c9}dialog label{display:grid;gap:6px;margin:12px 0}
 footer{padding:15px 0 max(18px,env(safe-area-inset-bottom))}
 .skip{position:absolute;left:8px;top:-150px;background:#fff;padding:8px}.skip:focus{top:8px;z-index:2}
-@media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.pane{padding:10px}.header{padding:9px 0}.brand img{width:32px;height:32px}}
+@media(max-width:700px){.pane{padding:10px}.header{padding:9px 0}.brand img{width:32px;height:32px}}
 @media(max-width:350px){.wrap{width:calc(100% - 16px)}.tools button{padding-inline:5px}.brand{gap:6px}.editor-actions button{padding-inline:7px}}
 
 /* @linked docs/specs/2026-12-05-board-update-design.md */
@@ -58,3 +57,14 @@ footer{padding:15px 0 max(18px,env(safe-area-inset-bottom))}
 .share-app{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 #share-status:empty{display:none}
 #share-manual{display:grid;gap:4px}#share-link{width:100%;font-size:1rem}
+
+/* @linked docs/specs/2026-12-05-board-options-design.md */
+#options-open{display:inline-flex;align-items:center;gap:5px;min-height:48px;white-space:nowrap}
+#options-open .tool-icon{width:18px;height:18px}
+.options-dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);padding:0 12px 12px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.options-titlebar{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--paper);padding:8px 0;border-bottom:1px solid var(--line)}
+.options-group{padding:10px 0;border-bottom:1px solid var(--line)}
+.options-group:last-of-type{border-bottom:0}
+.options-group h3{margin:0;font:inherit;font-weight:730}
+.options-dialog .share-app{border:0;margin:6px 0 0;padding:0}
+#options-message:empty{display:none}

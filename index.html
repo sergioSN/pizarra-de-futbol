@@ -15,7 +15,7 @@
   <a class="skip" href="#campo-titulo">Saltar a la pizarra</a>
   <header class="wrap header">
     <div class="brand"><img src="./icons/app.svg" alt="" width="34" height="34"><h1>Pizarra de fútbol</h1></div>
-    <div class="header-end"><span class="badge" id="offline-state" hidden>Sin conexión</span><button id="install" type="button" class="outline" hidden>Instalar</button></div>
+    <div class="header-end"><span class="badge" id="offline-state" hidden>Sin conexión</span><button id="options-open" type="button" class="primary" aria-haspopup="dialog" aria-controls="options-dialog"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Opciones</button></div>
   </header>
   <aside class="wrap update-strip" id="update-board" aria-label="Actualización de la pizarra" hidden>
     <div><p role="status">Actualización lista.</p><p id="update-error" role="status" hidden></p></div>
@@ -41,6 +41,7 @@
       <div class="pitch-frame"><svg id="pitch" viewBox="0 0 480 660" xmlns="http://www.w3.org/2000/svg" aria-label="Campo táctico de fútbol" aria-describedby="tool-help">
         <defs>
           <pattern id="grass" width="480" height="132" patternUnits="userSpaceOnUse"><rect width="480" height="132" fill="#18704e"/><rect width="480" height="66" fill="#206f50"/></pattern>
+          <clipPath id="soccer-ball-clip"><circle r="14.5"/></clipPath>
           <marker id="arrow-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="3" markerHeight="3" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#fff869"/></marker>
         </defs>
         <rect width="480" height="660" fill="url(#grass)"/>
@@ -55,39 +56,44 @@
       </svg></div>
       <p class="feedback" role="status" id="message"></p>
     </section>
-    <div class="sidebar">
-      <details class="pane secondary" id="options-panel">
-        <summary>Más opciones</summary>
-        <div class="secondary-body">
-          <h2>Alineación</h2>
-          <div class="actions">
-            <select id="formation" aria-label="Ejemplo de alineación"><option value="5">Fútbol 5</option><option value="7" selected>Fútbol 7</option><option value="8">Fútbol 8</option><option value="11">Fútbol 11</option><option value="empty">Campo vacío</option></select>
-            <button type="button" id="apply" class="outline">Cargar ejemplo</button>
-          </div>
-          <p class="tip">Cambia las fichas del campo. Puedes deshacerlo.</p>
-          <div class="actions"><button id="view" type="button" class="outline" aria-pressed="false">Ver medio campo</button></div>
-          <div class="actions save-actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
-          <div class="share-app">
-            <button type="button" class="outline" id="share-app">Compartir app</button>
-            <p class="tip" id="share-status" role="status"></p>
-            <label id="share-manual" hidden>
-              Enlace de la app
-              <input id="share-link" type="text" readonly aria-describedby="share-status">
-            </label>
-          </div>
+    <dialog class="options-dialog" id="options-dialog" aria-labelledby="options-title">
+      <div class="options-titlebar"><h2 id="options-title">Opciones</h2><button id="options-close" type="button" class="outline" autofocus>Cerrar</button></div>
+      <p class="tip" id="options-message" role="status"></p>
+      <section class="options-group" aria-labelledby="formation-title">
+        <h3 id="formation-title">Alineación</h3>
+        <div class="actions">
+          <select id="formation" aria-label="Ejemplo de alineación"><option value="5">Fútbol 5</option><option value="7">Fútbol 7</option><option value="8" selected>Fútbol 8</option><option value="11">Fútbol 11</option><option value="empty">Campo vacío</option></select>
+          <button type="button" id="apply" class="outline">Cargar ejemplo</button>
         </div>
-      </details>
-      <details class="pane secondary" id="library-panel">
-        <summary>Mis jugadas</summary>
-        <div class="secondary-body">
-          <p class="tip">Solo se guardan en este navegador.</p>
-          <p id="empty">Todavía no hay jugadas guardadas.</p><ul id="library"></ul>
+        <p class="tip">Cambia las fichas del campo. Puedes deshacerlo.</p>
+        <button id="view" type="button" class="outline" aria-pressed="false">Ver medio campo</button>
+      </section>
+      <section class="options-group" aria-labelledby="play-actions-title">
+        <h3 id="play-actions-title">Jugadas</h3>
+        <div class="actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
+        <details class="secondary" id="library-panel">
+          <summary id="library-summary">Mis jugadas</summary>
+          <div class="secondary-body">
+            <p class="tip">Solo se guardan en este navegador.</p>
+            <p id="empty">Todavía no hay jugadas guardadas.</p><ul id="library"></ul>
+          </div>
+        </details>
+      </section>
+      <section class="options-group" aria-labelledby="app-actions-title">
+        <h3 id="app-actions-title">La app</h3>
+        <div class="share-app">
+          <button type="button" class="outline" id="share-app">Compartir app</button>
+          <p class="tip" id="share-status" role="status"></p>
+          <label id="share-manual" hidden>
+            Enlace de la app
+            <input id="share-link" type="text" readonly aria-describedby="share-status">
+          </label>
         </div>
-      </details>
-      <details class="pane secondary help"><summary>Instalar y usar sin conexión</summary><div class="secondary-body"><p>En Android, abre el menú de Chrome y busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio».</p><p id="cache-state" role="status">Abre la pizarra con conexión la primera vez.</p></div></details>
-    </div>
+        <details class="secondary help"><summary>Instalar y usar sin conexión</summary><div class="secondary-body"><button id="install" type="button" class="outline" hidden>Instalar</button><p>En Android, abre el menú de Chrome y busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio».</p><p id="cache-state" role="status">Abre la pizarra con conexión la primera vez.</p></div></details>
+      </section>
+    </dialog>
     <dialog id="save-dialog" aria-labelledby="save-title"><form method="dialog"><h2 id="save-title">Guardar jugada</h2><label>Nombre de la jugada <input id="play-title" required maxlength="48" autocomplete="off" placeholder="Ej. Salida por banda"></label><div class="actions"><button type="submit" class="outline" value="cancel" formnovalidate>Cancelar</button><button type="submit" class="primary" value="save">Guardar</button></div></form></dialog>
-    <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">¿Borrar la jugada guardada?</h2><p id="delete-name"></p><div class="actions"><button type="submit" class="outline" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary" value="delete">Borrar jugada</button></div></form></dialog>
+    <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">¿Borrar la jugada guardada?</h2><p id="delete-name"></p><div class="actions"><button id="delete-cancel" type="submit" class="outline" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary" value="delete">Borrar jugada</button></div></form></dialog>
   </main>
   <footer class="wrap">Sin anuncios · Sin cuentas · Funciona sin conexión tras la primera carga</footer>
 </body>

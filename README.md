@@ -2,14 +2,14 @@
 
 Pizarra para jugar y explicar ideas con un campo, fichas, balones, conos y flechas. Sin anuncios, cuentas, analítica ni tráfico a servicios externos. La app y su código pueden publicarse; tus jugadas son locales.
 
-1. Abre la pizarra. Arrastra una ficha o tócala y luego toca su destino.
+1. Abre la pizarra. Los borradores nuevos empiezan en Fútbol 8; los anteriores se conservan. Arrastra una ficha o tócala y luego toca su destino.
 2. Usa **Flecha** para trazar una carrera o un pase; puedes arrastrar o marcar los dos puntos.
-3. Usa **Añadir** para colocar fichas, balones o conos. Abre **Más opciones** para cambiar la vista o cargar Fútbol 5, 7, 8 u 11. **Deshacer** revierte el último cambio.
-4. En **Más opciones**, usa **Guardar jugada** para reabrirla desde **Mis jugadas**. **Descargar PNG** guarda una imagen de la vista, sin enviarla a nadie.
+3. Usa **Añadir** para colocar fichas, balones o conos. Abre **Opciones** arriba para cambiar la vista o cargar Fútbol 5, 7, 8 u 11. **Deshacer** revierte el último cambio.
+4. En **Opciones**, usa **Guardar jugada** para reabrirla desde **Mis jugadas**. **Descargar PNG** guarda una imagen de la vista, sin enviarla a nadie.
 
 En Chrome para Android, usa «Instalar» o «Añadir a pantalla de inicio» si aparece. En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio». La primera carga requiere conexión; comprueba el aviso en «Instalar y usar sin conexión». Si limpias los datos del sitio puedes perder las jugadas guardadas.
 
-En **Más opciones → Compartir app** puedes compartir el enlace público o copiarlo. No comparte tu pizarra ni tus jugadas.
+En **Opciones → Compartir app** puedes compartir el enlace público o copiarlo. No comparte tu pizarra ni tus jugadas.
 
 Si una versión nueva está lista, **Actualizar pizarra** la abre cuando no estás editando un gesto o un cuadro de diálogo. Si no se puede guardar el campo, no se recarga. [Cómo se prueba](docs/specs/2026-12-05-board-update-design.md).
 
@@ -25,3 +25,5 @@ node tests/browser-upgrade.mjs
 ```
 
 GitHub Pages sirve estos archivos directamente, sin compilación. No hay dependencias de ejecución.
+
+[Opciones arriba, balón y fútbol 8](docs/specs/2026-12-05-board-options-design.md).
