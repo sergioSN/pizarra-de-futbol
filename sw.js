@@ -1,6 +1,6 @@
 // @linked docs/specs/2026-12-05-first-board-design.md
 const root=self.registration.scope, prefix='pizarra:'+new URL(root).pathname+':';
-const release=prefix+'v1';
+const release=prefix+'v2';
 const list=['./','./index.html','./styles.css','./app.mjs','./model.mjs','./manifest.webmanifest','./icons/app.svg','./icons/apple.png','./icons/192.png','./icons/512.png'].map(p=>new URL(p,root).href);
 const entry=new URL('./index.html',root).href;
 self.addEventListener('install',event=>event.waitUntil((async()=>{

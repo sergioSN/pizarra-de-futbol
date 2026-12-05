@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {formation, move, addArrow, clean, load, save, archive} from '../model.mjs';
 test('BOARD-1: aligned numbered teams, with no overlapping mirrored positions and moves remain on field', () => {
-  for (const n of [5,7,11]) {
+  for (const n of [5,7,8,11]) {
     const m=formation(n);
     assert.equal(m.pieces.length,n*2+1);
     assert.equal(new Set(m.pieces.map(p=>p.x+':'+p.y)).size,m.pieces.length);
