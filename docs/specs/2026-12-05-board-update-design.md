@@ -18,7 +18,7 @@ Dot mantiene la implementación; sin decisiones bloqueantes.
 
 ## Compartir la app
 
-SHARE-1: desde Opciones, **Compartir app** envía únicamente la URL pública
+SHARE-1: desde el campo, **Compartir app** envía únicamente la URL pública
 de la PWA al menú de compartir del navegador. Si no está disponible, copia
 la URL o muestra un campo seleccionable si falla el portapapeles. Cancelar
 el menú no copia nada. No transmite fichas, jugadas, nombres ni

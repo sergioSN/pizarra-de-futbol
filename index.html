@@ -24,6 +24,12 @@
   <main class="wrap layout">
     <noscript><p>Activa JavaScript para usar la pizarra.</p></noscript>
     <section class="pane editor" aria-labelledby="campo-titulo">
+      <div class="quick-actions" role="group" aria-label="Acciones de la pizarra">
+        <button id="share-app" type="button" class="outline" aria-label="Compartir app"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg><span>Compartir</span></button>
+        <button id="save-play" type="button" class="outline" aria-label="Guardar jugada" aria-haspopup="dialog"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-7h8v7"/></svg><span>Guardar</span></button>
+        <button id="reset-board" type="button" class="outline" aria-label="Reiniciar pizarra" aria-haspopup="dialog"><svg class="tool-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11a8 8 0 1 1 2.2 6.1M4 5v6h6"/></svg><span>Reiniciar</span></button>
+      </div>
+      <p class="quick-message" id="quick-message" role="status"></p>
       <div class="section-top">
         <h2 id="campo-titulo" tabindex="-1">El campo</h2>
         <div class="editor-actions">
@@ -70,7 +76,7 @@
       </section>
       <section class="options-group" aria-labelledby="play-actions-title">
         <h3 id="play-actions-title">Jugadas</h3>
-        <div class="actions"><button type="button" class="primary" id="save-play">Guardar jugada</button><button type="button" class="outline" id="export">Descargar PNG</button></div>
+        <div class="actions"><button type="button" class="outline" id="export">Descargar PNG</button></div>
         <details class="secondary" id="library-panel">
           <summary id="library-summary">Mis jugadas</summary>
           <div class="secondary-body">
@@ -81,16 +87,22 @@
       </section>
       <section class="options-group" aria-labelledby="app-actions-title">
         <h3 id="app-actions-title">La app</h3>
-        <div class="share-app">
-          <button type="button" class="outline" id="share-app">Compartir app</button>
-          <p class="tip" id="share-status" role="status"></p>
-          <label id="share-manual" hidden>
-            Enlace de la app
-            <input id="share-link" type="text" readonly aria-describedby="share-status">
-          </label>
-        </div>
         <details class="secondary help"><summary>Instalar y usar sin conexión</summary><div class="secondary-body"><button id="install" type="button" class="outline" hidden>Instalar</button><p>En Android, abre el menú de Chrome y busca «Instalar» o «Añadir a pantalla de inicio». En iPhone, abre Compartir en Safari y elige «Añadir a pantalla de inicio».</p><p id="cache-state" role="status">Abre la pizarra con conexión la primera vez.</p></div></details>
       </section>
+    </dialog>
+    <dialog id="share-dialog" aria-labelledby="share-title">
+      <h2 id="share-title">Compartir app</h2>
+      <p id="share-instructions">Selecciona el enlace para copiarlo manualmente.</p>
+      <label>Enlace de la app<input id="share-link" type="text" readonly aria-describedby="share-instructions"></label>
+      <form method="dialog"><button class="outline" value="close">Cerrar</button></form>
+    </dialog>
+    <dialog id="reset-dialog" aria-labelledby="reset-title">
+      <h2 id="reset-title">¿Reiniciar la pizarra?</h2>
+      <p>El campo vuelve a Fútbol 8. Tus jugadas guardadas no se borran. Puedes tocar Deshacer.</p>
+      <form method="dialog" class="actions">
+        <button type="submit" class="outline" value="cancel" autofocus>Cancelar</button>
+        <button type="submit" class="primary" value="reset">Reiniciar</button>
+      </form>
     </dialog>
     <dialog id="save-dialog" aria-labelledby="save-title"><form method="dialog"><h2 id="save-title">Guardar jugada</h2><label>Nombre de la jugada <input id="play-title" required maxlength="48" autocomplete="off" placeholder="Ej. Salida por banda"></label><div class="actions"><button type="submit" class="outline" value="cancel" formnovalidate>Cancelar</button><button type="submit" class="primary" value="save">Guardar</button></div></form></dialog>
     <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog"><h2 id="delete-title">¿Borrar la jugada guardada?</h2><p id="delete-name"></p><div class="actions"><button id="delete-cancel" type="submit" class="outline" value="cancel" autofocus>Cancelar</button><button type="submit" class="primary" value="delete">Borrar jugada</button></div></form></dialog>

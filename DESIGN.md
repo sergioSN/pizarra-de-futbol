@@ -12,3 +12,5 @@ Se pueden mover fichas con arrastre, dos toques o teclado. La vista de medio cam
 Compartir app es una acción explícita y solo usa el enlace público; exportar una jugada es una acción aparte.
 
 [Opciones sin desplazarse por el campo, balón y formación inicial](docs/specs/2026-12-05-board-options-design.md).
+
+[Compartir, Guardar y Reiniciar](docs/specs/2026-12-05-board-shortcuts-design.md) aparecen arriba con icono y texto. Opciones sigue incluyendo biblioteca, exportación y ajustes del campo.

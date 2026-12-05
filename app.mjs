@@ -19,7 +19,18 @@ const updateStrip=$('update-board'), updateButton=$('apply-update'), updateError
 // @linked docs/specs/2026-12-05-board-options-design.md
 const options=$('options-dialog'), optionsButton=$('options-open');
 let switchingDialog=false;
-const blockingUpdate=()=>Boolean(gesture||pending||sharing||switchingDialog||options.open||$('save-dialog').open||$('delete-dialog').open);
+// @linked docs/specs/2026-12-05-board-shortcuts-design.md
+const quickButtons=['share-app','save-play','reset-board'];
+const editsInProgress=()=>Boolean(gesture||pending||sharing);
+const blockingUpdate=()=>editsInProgress()||switchingDialog||options.open||
+  ['save-dialog','delete-dialog','reset-dialog','share-dialog'].some(id=>$(id).open);
+function restoreShortcut(id){
+  // When the browser does native focus restoration, never steal focus later.
+  const active=document.activeElement;
+  if(!active||active===document.body)$(id).focus({preventScroll:true});
+  renderUpdate();
+}
+function quickMessage(text=''){$('quick-message').textContent=text;}
 function showOptions(focusId){
   if(!options.open)options.showModal();
   $(focusId).focus({preventScroll:true});
@@ -51,6 +62,7 @@ function renderUpdate(){
   // A new strip must not move the pitch during a gesture. An existing one stays in place.
   if(updateReady&&!blocked)updateStrip.hidden=false;
   updateButton.disabled=blocked;
+  for(const id of quickButtons)$(id).disabled=editsInProgress();
 }
 updateButton.addEventListener('click',()=>{
   if(!updateReady||blockingUpdate())return;
@@ -61,7 +73,7 @@ updateButton.addEventListener('click',()=>{
   }
   location.reload();
 });
-for(const id of ['save-dialog','delete-dialog'])$(id).addEventListener('close',renderUpdate);
+$('delete-dialog').addEventListener('close',renderUpdate);
 // @linked docs/specs/2026-12-05-simple-board-design.md
 const modes={move:'Arrastra una ficha o tócala.',arrow:'Toca o arrastra desde donde empieza.',add:'Elige una ficha. Toca el campo.'};
 function showHint(){
@@ -142,9 +154,9 @@ function renderLibrary(){
   }));
 }
 function commit(next,text){
-  if(next===board)return;
+  if(next===board)return false;
   undoStack.push(board);if(undoStack.length>40)undoStack.shift();
-  board=next;chosen=pending=null;hideGuide();render();persist(text,true);
+  board=next;chosen=pending=null;hideGuide();render();return persist(text,true);
 }
 function position(e){
   const point=pitch.createSVGPoint();point.x=e.clientX;point.y=e.clientY;
@@ -208,22 +220,47 @@ pitch.addEventListener('keydown',e=>{
 });
 $('undo').addEventListener('click',()=>{
   const previous=undoStack.pop();if(!previous)return;
+  quickMessage();
   board=previous;pending=chosen=null;hideGuide();render();persist('Cambio deshecho.',true);
 });
 $('remove').addEventListener('click',()=>{if(chosen){commit(remove(board,chosen),'Elemento borrado.');$('campo-titulo').focus();}});
 $('view').addEventListener('click',()=>commit({...board,half:!board.half},board.half?'Campo completo.':'Viendo la mitad inferior. Las otras fichas siguen guardadas.'));
 $('apply').addEventListener('click',()=>commit($('formation').value==='empty'?{pieces:[],arrows:[],half:false}:formation(Number($('formation').value)),'Ejemplo cargado. Puedes deshacerlo.'));
 $('save-play').addEventListener('click',()=>{
-  $('play-title').value='';$('save-dialog').returnValue='cancel';showOptionChild('save-dialog','play-title');
+  if(editsInProgress())return;
+  quickMessage();
+  $('play-title').value='';
+  $('save-dialog').returnValue='cancel';
+  $('save-dialog').showModal();$('play-title').focus({preventScroll:true});
+  renderUpdate();
 });
 $('save-dialog').addEventListener('close',()=>{
-  if($('save-dialog').returnValue!=='save'){restoreOptions('save-play');return;}
+  restoreShortcut('save-play');
+  if($('save-dialog').returnValue!=='save')return;
   const next=archive(plays,board,$('play-title').value);
-  restoreOptions('save-play');
-  if(!next){message(plays.length>=30?'Ya tienes 30 jugadas guardadas. Borra una antes de guardar otra.':'Escribe un nombre para tu jugada.');return;}
+  if(!next){quickMessage(plays.length>=30?'Ya tienes 30 jugadas guardadas. Borra una antes de guardar otra.':'Escribe un nombre para tu jugada.');return;}
   const previous=plays;plays=next;
-  if(persist('Jugada guardada en este navegador.')){$('library-panel').open=true;renderLibrary();}
-  else plays=previous;
+  if(persist()){
+    $('library-panel').open=true;renderLibrary();
+    quickMessage('Jugada guardada. Puedes abrirla en Opciones → Mis jugadas.');
+  }else{
+    plays=previous;
+    quickMessage('No se pudo guardar la jugada. El borrador sigue abierto.');
+  }
+});
+$('reset-board').addEventListener('click',()=>{
+  if(editsInProgress())return;
+  quickMessage();
+  $('reset-dialog').returnValue='cancel';
+  $('reset-dialog').showModal();renderUpdate();
+});
+$('reset-dialog').addEventListener('close',()=>{
+  restoreShortcut('reset-board');
+  if($('reset-dialog').returnValue!=='reset')return;
+  document.querySelector('[data-mode=move]').click();
+  $('formation').value='8';
+  const stored=commit(formation());
+  quickMessage(stored?'Pizarra reiniciada. Puedes tocar Deshacer.':'Pizarra reiniciada, pero no se pudo guardar el borrador.');
 });
 $('delete-dialog').addEventListener('close',()=>{
   restoreOptions('library-summary');
@@ -253,30 +290,30 @@ $('export').addEventListener('click',async()=>{
 // @linked docs/specs/2026-12-05-board-update-design.md#compartir-la-app
 const publicAppUrl='https://sergiosn.github.io/pizarra-de-futbol/';
 $('share-app').addEventListener('click',async()=>{
-  if(sharing)return;
-  sharing=true;$('share-app').disabled=true;renderUpdate();
-  const status=$('share-status'),manual=$('share-manual'),field=$('share-link');
-  status.textContent='';manual.hidden=true;
+  if(editsInProgress())return;
+  sharing=true;quickMessage();renderUpdate();
+  const field=$('share-link');
   const data={title:'Pizarra de fútbol',url:publicAppUrl};
   try{
     try{
       if(typeof navigator.share==='function'&&(!navigator.canShare||navigator.canShare(data))){
         await navigator.share(data);
-        status.textContent='Enlace listo para compartir.';
+        quickMessage('Enlace listo para compartir.');
         return;
       }
     }catch(error){
-      if(error?.name==='AbortError'){status.textContent='No se compartió el enlace.';return;}
+      if(error?.name==='AbortError'){quickMessage('No se compartió el enlace.');return;}
     }
     try{
       await navigator.clipboard.writeText(publicAppUrl);
-      status.textContent='Enlace copiado.';
+      quickMessage('Enlace copiado.');
     }catch{
-      status.textContent='Selecciona el enlace para copiarlo manualmente.';
-      field.value=publicAppUrl;manual.hidden=false;field.focus();field.select();
+      field.value=publicAppUrl;
+      $('share-dialog').showModal();field.focus({preventScroll:true});field.select();
     }
-  }finally{sharing=false;$('share-app').disabled=false;renderUpdate();}
+  }finally{sharing=false;renderUpdate();if(!$('share-dialog').open)restoreShortcut('share-app');}
 });
+$('share-dialog').addEventListener('close',()=>restoreShortcut('share-app'));
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('install').hidden=false;});
 $('install').addEventListener('click',async()=>{if(!installPrompt)return;const prompt=installPrompt;installPrompt=null;$('install').hidden=true;try{await prompt.prompt();}catch{}});
 const network=()=>{$('offline-state').hidden=navigator.onLine;};
