@@ -19,10 +19,12 @@ Abre la [edición ligera](https://sergiosn.github.io/pizarra-de-futbol/ipad.html
 
 ## Desarrollo
 
-GitHub Pages sirve los archivos estáticos directamente: no requiere compilación. Para verificar un cambio:
+GitHub Pages sirve la pizarra sin compilarla. Las pruebas usan el ejecutor de Node y no requieren paquetes adicionales. Desde la raíz, con Node 22 y Corepack, puedes ejecutar lo siguiente.
 
 ```sh
-npm test
+corepack enable pnpm
+pnpm install --frozen-lockfile
+pnpm test
 node --check app.mjs
 node --check ipad.js
 node --check sw.js
